@@ -1,135 +1,60 @@
-# EchoTrace
+# 微信群聊年报 · WeChat Chat Insight
 
-EchoTrace 是一个**完全本地**的微信聊天记录导出、分析与年度报告生成工具。它可以解密你的微信聊天记录并保存在本地离线查看，也可以将其导出为HTML等与朋友分享，还可以根据你的聊天记录为你生成独一无二的分析报告❤️
+在 Windows 桌面选择一个微信群和一个自然年，按需组合五种统计。应用免费、开源，统计和中文分词在本地完成。M2 沿用 EchoTrace 的设置、数据管理、聊天记录、群聊分析和原有年度报告入口。
 
----
+![群聊年报配置页，尚未加载群聊](docs/img/group-year.jpg)
 
-<p align="center">
-  <img src="echotrace.png" alt="EchoTrace 功能演示" width="80%">
-</p>
+## 使用
 
----
+1. 在「设置」连接自己有权处理的微信备份，沿用上游的数据管理与读取流程。群聊年报要求已解密的 SQLite 备份，包括会话库和同一账号目录中的 message_数字.db 分片。通讯录用于补全姓名。
+2. 打开「群聊年报」，点击「加载群聊」，选择一个群和年份。仅支持微信。原实时浏览入口仍可使用，M2 群年报只查询备份。
+3. 勾选需要的模块，设置维度或参数，点击「生成统计」。更改配置会清除上一次结果，再次生成即可。悬停查看热力格数量，较长的趋势图可水平滚动。
 
-<p align="center">
-<a href="https://github.com/ycccccccy/echotrace/stargazers">
-<img src="https://img.shields.io/github/stars/ycccccccy/echotrace?style=flat-square" alt="Stargazers">
-</a>
-<a href="https://github.com/ycccccccy/echotrace/network/members">
-<img src="https://img.shields.io/github/forks/ycccccccy/echotrace?style=flat-square" alt="Forks">
-</a>
-<a href="https://github.com/ycccccccy/echotrace/issues">
-<img src="https://img.shields.io/github/issues/ycccccccy/echotrace?style=flat-square" alt="Issues">
-</a>
-<a href="https://github.com/ycccccccy/echotrace/blob/main/LICENSE">
-<img src="https://img.shields.io/github/license/ycccccccy/echotrace?style=flat-square" alt="License">
-</a>
-</p>
+| 模块 | 结果与口径 |
+| --- | --- |
+| 年度消息总量 | 总数、日均、月均、活跃天数，可切换类型分布。日均除以 365 或 366，月均除以 12，包括当年尚未到来的日期。 |
+| 年度活跃趋势 | 月、周、日或小时。小时把全年消息汇入 0–23 点。缺失时间桶补零。 |
+| 消息数量排行榜 | 默认前 10，可设 1–1000。按发送者标识汇总，同分按标识排序。占比以全部普通消息为分母，另列未知身份与榜外数量。 |
+| 年度活跃热力图 | 逐日历格、月、周或星期分布。周一为每周开始，首尾不足一周的日期保留。 |
+| 年度关键词 | 文本和引用类型的可显示内容。使用 Jieba 词典做正向最大匹配，保留多字词及英文词，过滤常见链接、表情和内置停用词。可用空格、逗号或顿号排除指定词。默认前 30，可设 1–200。字号反映词频，输出包含词云权重。 |
 
-> [!TIP]
-> 如果导出聊天记录后，想深入分析聊天内容可以试试 [ChatLab](https://chatlab.fun/)
+本机时区的 1 月 1 日零点至下一年 1 月 1 日零点，含起点、不含终点。每次按目标群精确匹配消息表，按分片分页只读查询。非零 server_id 在群内去重，缺失时按分片与非零 local_id 去重。两个标识均不可用时保留原行，避免合并相同内容。系统和撤回通知（10000、10002）单独计数，其他未知类型保留原始数字。统计核对成员及时间桶合计。空年显示零，读取失败显示提示。群年报只显示本地计算结果。
 
-##  快速开始
+## 开发与构建
 
-面向新手的使用教程见 [此文档](docs/beginner_guide.md)
+实测 Windows 11 x64、Flutter stable 3.44.8、Dart 3.12.2、Visual Studio 2026 的 C++ 桌面工具和 Windows SDK 10.0.26100。技术栈包括 Provider、sqflite_common_ffi、SQLite、Go FFI 和 Windows CMake。仓库自带原版 Go DLL，常规桌面构建无需重新编译 Go。需要重编该库时参阅 go_decrypt/go.mod 和 build.bat。
 
-##  EchoTrace 为何而来
+在支持创建符号链接的 Windows 终端执行以下命令。Flutter 提示权限不足时可在系统设置开启开发者模式。
 
-我想知道，这些年来，时间都带我遇见了谁，又留下了些什么
-
-从生成的报告里，看到自己和某个朋友不知不觉间竟聊了上万句话，看到深夜里和朋友的互相倾诉，看到几万句话背后默默的陪伴，看到时间是如何悄无声息地，将一些人带到你的生命里，又将另一些人轻轻推向远方
-
-我们总是在向前走，却很少有机会回头看看
-
-如果这份小小的报告，能让你想起某个很久没联系的朋友，能让你对当下的陪伴心存感激，或者能在某个平凡的午后，给你带来一丝微笑和暖意，那么，这一切就都有了意义
-
-
-##  面向开发者 
-
-如果你想从源码构建或为项目贡献代码，请遵循以下步骤：
-
-```bash
-# 1. 克隆项目到本地
-git clone https://github.com/ycccccccy/echotrace.git
-cd echotrace
-
-# 2. 安装项目依赖
+```powershell
+git clone https://github.com/polyxia-l/wechat-chat-insight.git
+Set-Location wechat-chat-insight
+flutter doctor -v
 flutter pub get
-
-# 3. 运行应用（调试模式）
-flutter run
-
-# 4. 打包可执行文件 (以 Windows 为例)
-flutter build windows
+flutter test --no-pub
+flutter build windows --debug --no-pub
+.\build\windows\x64\runner\Debug\echotrace.exe
 ```
 
-更多架构、文件职责、调试与 CLI 说明，请阅读 [开发者指引](docs/development.md)。
+保留 Debug 目录中的 DLL 和 data。若 zstd_native 的 Gitee 镜像不可达，可在单独的 PowerShell 会话内指定官方同版本源码，再执行构建。
 
-关于实时模式的实现可阅读 [模块调用文档](docs/wcdb_realtime.md)
+```powershell
+$env:GIT_CONFIG_COUNT='1'
+$env:GIT_CONFIG_KEY_0='url.https://github.com/facebook/zstd.git.insteadOf'
+$env:GIT_CONFIG_VALUE_0='https://gitee.com/yanshouwang/zstd.git'
+flutter build windows --debug --no-pub
+```
 
-##  未来计划
+仅预览配置页时，可在启动前设置进程环境变量 `$env:ECHOTRACE_PREVIEW='1'` 跳过初始化时的自动数据库连接。正常启动沿用原有配置。
 
-我们正在努力让 EchoTrace 变得更好，未来计划实现以下功能：
+## 验证与隐私
 
-- [✅] **更丰富的消息支持**：解析并展示语音、图片和表情包
-- [ ] **更多可视化图表**：加入更多有趣的统计维度，如“年度词云✅”、“表情包大战”等
+独立运行 `flutter test --no-pub test/group_year_test.dart` 覆盖五种模块、时间边界、跨群热图隔离、多分片去重和界面配置。测试临时创建虚构的 SQLite 数据库。M2 的验证范围为合成数据和 Windows 窗口启动，真实微信版本兼容性仍需授权样本对账。请勿提交数据库、密钥、聊天内容、配置和本地日志。上游原有媒体和报告功能可能访问外部资源。
 
-双人年度报告：
-- [✅] **基本的统计信息**：两人最开始的聊天日期，以及年度统计
-- [ ] **消息类型统计**： 通过雷达图来反应两个人发送的消息类型（语音、图片、视频、文件、表情包、文本）的多少，以及两个人各自发了多少条消息
-- [ ] **聊天时段分布**：统计两个人在一天中最常发微信的时间，以及一年中发送消息的热点图
-- [✅] **词云统计**：统计两个人最常发送的词语
-- [ ] **年度报告总结**：总结出两人的聊天报告 生成简短的图片
+## 来源和许可
 
+基于 [EchoTrace](https://github.com/ycccccccy/echotrace) v3.1.0，基线 [4716dd37ac44c4b15e4b1e0afa31ae3ec33ad2f4](https://github.com/ycccccccy/echotrace/commit/4716dd37ac44c4b15e4b1e0afa31ae3ec33ad2f4)，与 v3.1.0 标签树一致。保留上游 Git 历史、[MIT 许可证及 Copyright (c) 2025 EchoTrace](LICENSE)。稳定分支为 main，统计开发分支为 feature/statistics-engine。
 
-**有任何想法？欢迎通过 [Issues](https://github.com/ycccccccy/echotrace/issues) 告诉我们！**
+新增词典来自 [Jieba v0.42.1](https://github.com/fxsjy/jieba/tree/v0.42.1)，Copyright (c) 2013 Sun Junyi，附带 [MIT 许可](assets/segmentation/LICENSE)。其余第三方组件、字体和原生库沿用各自许可。
 
-##  致谢与许可
-
-本项目基于 **MIT 许可** - 你可以自由使用、修改和分发，但需自行承担风险
-
-本项目在开发过程中参考了以下开源项目，特此致谢：
-
-- **[chatlog](https://github.com/sjzar/chatlog)**：感谢该项目为解密微信聊天记录提供了重要思路和参考
-- **[WxDatDecrypt](https://github.com/recarto404/WxDatDecrypt)**：感谢该项目为解密微信图片提供了解密方法参考
-- **[@sai595870682](https://github.com/sai595870682)**：感谢该用户提供了内联图片与语音解析的思路
-
-
-
-##  写在最后
-
-也许在生成报告的过程中，你会想起某个很久没联系的朋友，也许你会发现某个人一直在默默陪伴，也许你只是会心一笑，感叹时光飞逝
-
-无论如何，希望这个小工具能成为你生命中一个温暖的见证
-
-如果它真的让你有所触动，不妨把它分享给你在意的人
-
-只要好友还在，我们还记得彼此
-
-总有一天，我们会再次相见
-
----
-
-##  Star History
-
-<div align="center">
-  <a href="https://star-history.com/#ycccccccy/echotrace&Date">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=ycccccccy/echotrace&type=Date&theme=dark" />
-      <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=ycccccccy/echotrace&type=Date" />
-      <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=ycccccccy/echotrace&type=Date" />
-    </picture>
-  </a>
-</div>
-
-
-<div align="center">
-
----
-
-**请负责任地使用本工具，遵守相关法律法规**
-
-比起沉浸在回忆里，也许珍惜眼前的人会更重要一点
-
-</div>
-
-
+后续规划包括经授权的不同微信版本备份对账、大群性能验证和离线报告组合导出。
