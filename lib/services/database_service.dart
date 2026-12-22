@@ -5405,6 +5405,47 @@ class DatabaseService {
     return result;
   }
 
+  /// Scope reads to the connected backup. Never fall back to another account.
+  Stream<({String shard, Message message})> annualRows(String room, int year) async* {
+    final path = _sessionDbPath;
+    if (_mode != DatabaseMode.decrypted || _sessionDb == null || path == null) {
+      throw StateError('请先在设置中连接微信备份数据库');
+    }
+    if (!room.endsWith('@chatroom')) throw ArgumentError('请选择群聊');
+    final folder = _findWxidDirFromPath(path)!;
+    final files = await folder.list(followLinks: false).where((item) =>
+      item is File && RegExp(r'^message_\d+\.db$',caseSensitive:false).hasMatch(PathUtils.basename(item.path))).toList();
+    if (files.isEmpty) throw StateError('当前账号缺少消息分片');
+    files.sort((a,b)=>a.path.compareTo(b.path));
+    final table = 'Msg_${_md5(room)}';
+    for (final file in files) {
+      final db = await _currentFactory.openDatabase(file.path,
+          options: OpenDatabaseOptions(readOnly:true,singleInstance:false));
+      try {
+        final found = await db.rawQuery("SELECT 1 FROM sqlite_master WHERE type='table' AND name=? COLLATE NOCASE",[table]);
+        if (found.isEmpty) continue;
+        int? cursor;
+        while(true) {
+          final rows = await db.rawQuery("""
+            SELECT m.rowid AS audit_cursor, m.*, n.user_name AS sender_username
+            FROM $table m LEFT JOIN Name2Id n ON n.rowid=m.real_sender_id
+            WHERE m.create_time >= ? AND m.create_time < ?
+            ${cursor == null ? '' : 'AND m.rowid > ?'}
+            ORDER BY m.rowid LIMIT 500
+          """,[DateTime(year).millisecondsSinceEpoch ~/ 1000,
+              DateTime(year+1).millisecondsSinceEpoch ~/ 1000, if(cursor!=null) cursor]);
+          if(rows.isEmpty) break;
+          for(final row in rows) {
+            yield (shard: file.path, message: Message.fromMap(row,myWxid:_currentAccountWxid));
+          }
+          cursor=rows.last['audit_cursor'] as int;
+          if(rows.length<500) break;
+          await Future<void>.delayed(Duration.zero);
+        }
+      } finally { await db.close(); }
+    }
+  }
+
   /// 获取活动热力图数据（24小时×7天）
   Future<Map<int, Map<int, int>>> getActivityHeatmapData({
     int? year,
@@ -5415,7 +5456,7 @@ class DatabaseService {
       throw Exception('数据库未连接');
     }
 
-    // 初始化数据结构
+    final allowedTables = sessionIds?.map((id) => 'msg_${_md5(id)}').toSet();
     final data = <int, Map<int, int>>{};
     for (int hour = 0; hour < 24; hour++) {
       data[hour] = {};
@@ -5440,12 +5481,8 @@ class DatabaseService {
             final tableName = tableRow['name'] as String;
             if (excludedTables.contains(tableName)) continue;
 
-            // 如果指定了sessionIds，只查询这些会话
+            if (allowedTables != null && !allowedTables.contains(tableName.toLowerCase())) continue;
             String whereClause = '';
-            if (sessionIds != null && sessionIds.isNotEmpty) {
-              // 从表名提取MD5，与sessionIds比对（需要逆向查找）
-              // 这里简化处理，查询所有然后过滤
-            }
 
             // 构建年份过滤条件
             if (year != null) {

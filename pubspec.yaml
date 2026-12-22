@@ -96,6 +96,7 @@ flutter:
   uses-material-design: true
 
   assets:
+    - assets/segmentation/
     - assets/HarmonyOS_SansSC/
     - assets/dll/
     - assets/silk_v3_decoder.exe

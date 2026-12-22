@@ -55,3 +55,21 @@ go_decrypt/go.sum
 *.so
 go_decrypt/*.h
 /wcdb/
+
+# Local data and private exports
+*.db
+*.db-*
+*.sqlite*
+*.log
+*.pem
+*.key
+*.pfx
+.env*
+shared_preferences.json
+libCachedImageData.json
+exports/
+backups/
+logs/
+*.dmp
+*.jks
+key.properties
