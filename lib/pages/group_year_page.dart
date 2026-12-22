@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/database_service.dart';
 import '../services/group_year.dart';
+import '../services/report_config.dart';
 
 const labels = ['年度消息总量', '年度活跃趋势', '消息数量排行榜', '年度活跃热力图', '年度关键词'];
 const units = ['月', '周', '日', '小时', '星期'];
@@ -46,8 +47,375 @@ class _GroupYearPageState extends State<GroupYearPage> {
   GroupYear? report;
   String? source;
   static Future<Set<String>>? lexicon;
+  final title = TextEditingController();
+  final subtitle = TextEditingController();
+  ReportTheme theme = ReportTheme.light;
+  CoverStyle cover = CoverStyle.classic;
+  ReportPresets? library;
+  String? active;
+  Map<String, dynamic>? document;
+  bool writing = false;
+  String get group => rooms[room] ?? '群聊';
+  String get heading =>
+      title.text.trim().isEmpty ? '$group $year 年度群聊报告' : title.text.trim();
+
+  @override
+  void initState() {
+    super.initState();
+    restore();
+  }
+
+  Future<void> restore() async {
+    try {
+      final saved = await ReportPresets.load();
+      if (!mounted) return;
+      setState(() => library = saved);
+      if (saved.primary != null && !edited) apply(saved.primary);
+    } catch (_) {
+      if (mounted) setState(() => notice = '无法读取本地方案，已保留原文件。');
+    }
+  }
+
+  bool edited = false;
+  ReportConfig snapshot() {
+    return ReportConfig(
+      modules: selected,
+      title: title.text,
+      subtitle: subtitle.text,
+      theme: theme,
+      cover: cover,
+      showTypes: showTypes,
+      trend: trend,
+      heat: heat,
+      top: int.tryParse(limit.text) ?? 0,
+      wordLimit: int.tryParse(wordLimit.text) ?? 0,
+      excluded: exclusions.text.split(RegExp(r'[,，、\s]+')),
+    );
+  }
+
+  void apply(String? name) {
+    final c = library?.plans[name] ?? ReportConfig();
+    change(() {
+      active = name;
+      selected
+        ..clear()
+        ..addAll(c.order);
+      title.text = c.title;
+      subtitle.text = c.subtitle;
+      cover = c.cover;
+      theme = c.theme;
+      trend = c.trend;
+      heat = c.heat;
+      showTypes = c.showTypes;
+      limit.text = c.top.toString();
+      wordLimit.text = c.wordLimit.toString();
+      exclusions.text = c.exclusions.join('，');
+    });
+    edited = false;
+  }
+
+  Future<void> manage(String action) async {
+    if (writing || library == null) return;
+    final store = library!;
+    final name = active;
+    setState(() => writing = true);
+    try {
+      if (action == 'default') {
+        library = await store.setDefault(name!);
+      } else if (action == 'delete') {
+        final yes = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text('删除方案「$name」？'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('取消'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('删除'),
+              ),
+            ],
+          ),
+        );
+        if (yes != true) return;
+        library = await store.remove(name!);
+        active = null;
+      } else {
+        final copy = action == 'copy';
+        final c = copy ? store.plans[name]! : snapshot();
+        String? target = name;
+        if (name == null || copy || action == 'new') {
+          String draft = copy ? '$name 副本' : '';
+          target = await showDialog<String>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: Text(copy ? '复制方案' : '另存新方案'),
+              content: TextFormField(
+                initialValue: draft,
+                autofocus: true,
+                maxLength: 48,
+                decoration: const InputDecoration(labelText: '方案名称'),
+                onChanged: (v) => draft = v,
+                onFieldSubmitted: (v) => Navigator.pop(ctx, v.trim()),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('取消'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(ctx, draft.trim()),
+                  child: const Text('保存'),
+                ),
+              ],
+            ),
+          );
+          if (target == null) return;
+        }
+        library = await store.save(
+          target!,
+          c,
+          replace: action == 'save' && name != null,
+        );
+        if (!mounted) return;
+        active = target;
+        if (copy) apply(target);
+        edited = false;
+      }
+      if (mounted) setState(() => notice = '方案已更新');
+    } on FormatException catch (e) {
+      if (mounted) setState(() => notice = e.message);
+    } catch (_) {
+      if (mounted) setState(() => notice = '保存失败，请检查本地存储。');
+    } finally {
+      if (mounted) setState(() => writing = false);
+    }
+  }
+
+  Widget toolbar() => Wrap(
+    spacing: 10,
+    runSpacing: 6,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      const Text(
+        '群聊年报',
+        style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
+      ),
+      SizedBox(
+        width: 170,
+        child: DropdownButton<String>(
+          isExpanded: true,
+          value: active,
+          hint: const Text('加载本地方案'),
+          items: [
+            for (final name in library?.plans.keys ?? <String>[])
+              DropdownMenuItem(
+                value: name,
+                child: Text(
+                  '${name == library?.primary ? '★ ' : ''}$name',
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+          ],
+          onChanged: apply,
+        ),
+      ),
+      OutlinedButton.icon(
+        onPressed: library == null ? null : () => manage('save'),
+        icon: const Icon(Icons.save_outlined, size: 18),
+        label: Text(
+          active == null
+              ? '保存方案'
+              : edited
+              ? '保存修改'
+              : '保存方案',
+        ),
+      ),
+      if (active != null)
+        PopupMenuButton<String>(
+          tooltip: '管理方案',
+          onSelected: manage,
+          itemBuilder: (_) => const [
+            PopupMenuItem(value: 'new', child: Text('另存为新方案')),
+            PopupMenuItem(value: 'copy', child: Text('复制已保存方案')),
+            PopupMenuItem(value: 'default', child: Text('设为默认')),
+            PopupMenuItem(value: 'delete', child: Text('删除方案')),
+          ],
+        ),
+      TextButton(onPressed: () => apply(null), child: const Text('恢复默认')),
+    ],
+  );
+
+  Widget appearance() => Column(
+    children: [
+      Row(
+        children: [
+          Expanded(
+            child: TextField(
+              controller: title,
+              onChanged: (_) => change(() {}),
+              decoration: InputDecoration(
+                labelText: '报告标题',
+                hintText: '$group $year 年度群聊报告',
+                isDense: true,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: TextField(
+              controller: subtitle,
+              onChanged: (_) => change(() {}),
+              decoration: const InputDecoration(
+                labelText: '副标题',
+                hintText: '这一年，我们的群聊时光',
+                isDense: true,
+              ),
+            ),
+          ),
+        ],
+      ),
+      Wrap(
+        spacing: 12,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          const Text('封面'),
+          DropdownButton<CoverStyle>(
+            value: cover,
+            items: [
+              for (final c in CoverStyle.values)
+                DropdownMenuItem(
+                  value: c,
+                  child: Text(['经典', '居中', '色带'][c.index]),
+                ),
+            ],
+            onChanged: (v) => change(() => cover = v!),
+          ),
+          const Text('主题'),
+          for (final t in ReportTheme.values)
+            ChoiceChip(
+              label: Text(['浅色', '深色', '海蓝'][t.index]),
+              selected: t == theme,
+              onSelected: (_) => change(() => theme = t),
+            ),
+        ],
+      ),
+    ],
+  );
+
+  Widget preview() {
+    final items = selected.toList();
+    final color = [
+      const Color(0xffe0f6ec),
+      const Color(0xff20283a),
+      const Color(0xff075884),
+    ][theme.index];
+    final ink = theme == ReportTheme.light
+        ? const Color(0xff11573d)
+        : Colors.white;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          '报告结构预览',
+          style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(14),
+            border: cover == CoverStyle.stripe
+                ? const Border(
+                    left: BorderSide(width: 9, color: Color(0xff29bf99)),
+                  )
+                : null,
+          ),
+          child: DefaultTextStyle(
+            style: TextStyle(color: ink, fontSize: 13),
+            textAlign: cover == CoverStyle.centered
+                ? TextAlign.center
+                : TextAlign.start,
+            child: Column(
+              crossAxisAlignment: cover == CoverStyle.centered
+                  ? CrossAxisAlignment.center
+                  : CrossAxisAlignment.start,
+              children: [
+                Text('封面   /   $group · $year'),
+                const SizedBox(height: 12),
+                Text(
+                  heading,
+                  style: TextStyle(
+                    color: ink,
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  subtitle.text.trim().isEmpty
+                      ? '这一年，我们的群聊时光'
+                      : subtitle.text.trim(),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          items.isEmpty ? '请至少启用一个模块' : '拖动右侧手柄调整章节顺序',
+          style: TextStyle(
+            color: items.isEmpty ? Colors.deepOrange : Colors.black54,
+          ),
+        ),
+        ReorderableListView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          buildDefaultDragHandles: false,
+          itemCount: items.length,
+          onReorderItem: (from, to) => change(() {
+            items.insert(to, items.removeAt(from));
+            selected
+              ..clear()
+              ..addAll(items);
+          }),
+          itemBuilder: (_, i) => Material(
+            key: ValueKey(items[i]),
+            color: Colors.white,
+            child: ListTile(
+              dense: true,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+              leading: Text(
+                '${i + 1}',
+                style: const TextStyle(
+                  color: green,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              title: Text(labels[items[i].index]),
+              trailing: ReorderableDragStartListener(
+                index: i,
+                child: const MouseRegion(
+                  cursor: SystemMouseCursors.grab,
+                  child: Icon(Icons.drag_indicator),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const Divider(),
+        const Text('结尾页'),
+      ],
+    );
+  }
+
   @override
   void dispose() {
+    title.dispose();
+    subtitle.dispose();
     exclusions.dispose();
     limit.dispose();
     wordLimit.dispose();
@@ -56,6 +424,8 @@ class _GroupYearPageState extends State<GroupYearPage> {
 
   void change(VoidCallback fn) => setState(() {
     fn();
+    edited = true;
+    document = null;
     report = null;
     notice = null;
   });
@@ -81,16 +451,8 @@ class _GroupYearPageState extends State<GroupYearPage> {
         return;
       }
       if (room == null || db.dbPath != source) throw StateError('请重新加载并选择群聊。');
-      final n = int.tryParse(limit.text) ?? 0;
-      final k = int.tryParse(wordLimit.text) ?? 0;
-      if (selected.contains(YearModule.ranking) && (n < 1 || n > 1000)) {
-        throw StateError('成员排名请输入 1–1000。');
-      }
-      if (selected.contains(YearModule.keywords) && (k < 1 || k > 200)) {
-        throw StateError('关键词数量请输入 1–200。');
-      }
-      final useWords = selected.contains(YearModule.keywords);
-      final excluded = exclusions.text.split(RegExp(r'[,，、\s]+')).toSet();
+      final config = snapshot();
+      final useWords = config.order.contains(YearModule.keywords);
       final dictionary = useWords
           ? await (lexicon ??= rootBundle
                 .loadString('assets/segmentation/dict.txt')
@@ -101,26 +463,21 @@ class _GroupYearPageState extends State<GroupYearPage> {
                       .toSet(),
                 ))
           : <String>{};
-      final data = GroupYear(
-        room!,
-        year,
-        selected,
-        top: max(1, n),
-        dictionary: dictionary,
-        excluded: excluded,
-      );
+      final data = config.engine(room!, year, dictionary);
       await for (final row in db.annualRows(room!, year)) {
         if (!mounted) return;
         data.add(room!, row.shard, row.message);
       }
-      data.result(trend: trend, heat: heat, wordLimit: max(k, 1));
       if (selected.contains(YearModule.ranking)) {
         names = await db.getDisplayNames(
-          data.ordered(data.members, n).map((e) => e.key).toList(),
+          data.ordered(data.members, config.top).map((e) => e.key).toList(),
         );
       }
       if (db.dbPath != source) throw StateError('连接已变化，请重新加载。');
+      document = config.assemble(data, group, names);
       report = data;
+    } on FormatException catch (e) {
+      notice = e.message;
     } on StateError catch (e) {
       notice = e.message;
     } catch (_) {
@@ -156,7 +513,7 @@ class _GroupYearPageState extends State<GroupYearPage> {
           children: [
             number(wordLimit, '关键词数量'),
             SizedBox(
-              width: 260,
+              width: 205,
               child: TextField(
                 controller: exclusions,
                 onChanged: (_) => change(() {}),
@@ -378,128 +735,174 @@ class _GroupYearPageState extends State<GroupYearPage> {
   @override
   Widget build(BuildContext context) {
     final data = report;
-    return IgnorePointer(
-      ignoring: busy,
-      child: ListView(
-        padding: const EdgeInsets.all(28),
-        children: [
-          const Text(
-            '群聊年报',
-            style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 6),
-          const Text('按本机时间统计完整自然年，周一开始。系统与撤回通知单列，成员占比以全年普通消息为分母。'),
-          const SizedBox(height: 20),
-          Wrap(
-            spacing: 14,
-            runSpacing: 12,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              OutlinedButton.icon(
-                onPressed: () => run(true),
-                icon: const Icon(Icons.refresh),
-                label: const Text('加载群聊'),
+    final editor = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 14,
+          runSpacing: 12,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            OutlinedButton.icon(
+              onPressed: () => run(true),
+              icon: const Icon(Icons.refresh),
+              label: const Text('加载群聊'),
+            ),
+            SizedBox(
+              width: 182,
+              child: DropdownButton<String>(
+                isExpanded: true,
+                hint: const Text('选择微信备份中的群聊'),
+                value: room,
+                items: [
+                  for (final e in rooms.entries)
+                    DropdownMenuItem(
+                      value: e.key,
+                      child: Text(
+                        rooms.values.where((v) => v == e.value).length > 1
+                            ? '${e.value} · ${e.key}'
+                            : e.value,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: (v) => change(() => room = v),
               ),
-              SizedBox(
-                width: 240,
-                child: DropdownButton<String>(
-                  isExpanded: true,
-                  hint: const Text('选择微信备份中的群聊'),
-                  value: room,
-                  items: [
-                    for (final e in rooms.entries)
-                      DropdownMenuItem(
-                        value: e.key,
-                        child: Text(
-                          rooms.values.where((v) => v == e.value).length > 1
-                              ? '${e.value} · ${e.key}'
-                              : e.value,
-                          overflow: TextOverflow.ellipsis,
+            ),
+            DropdownButton<int>(
+              value: year,
+              items: [
+                for (int i = DateTime.now().year; i >= 2011; i--)
+                  DropdownMenuItem(value: i, child: Text('$i 年')),
+              ],
+              onChanged: (v) => change(() => year = v!),
+            ),
+            ElevatedButton.icon(
+              onPressed: selected.isEmpty || room == null
+                  ? null
+                  : () => run(false),
+              icon: const Icon(Icons.play_arrow),
+              label: const Text('生成报告'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        appearance(),
+        if (busy) const LinearProgressIndicator(),
+        if (notice != null)
+          Text(notice!, style: const TextStyle(color: Colors.deepOrange)),
+        if (data != null)
+          Text(
+            '${data.total == 0 ? '全年无普通消息' : '普通消息 ${data.total} 条'} · 通知 ${data.notifications} 条 · 已去重 ${data.duplicates} 条',
+          ),
+        for (final m in YearModule.values)
+          Card(
+            margin: const EdgeInsets.only(top: 10),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: 16,
+                    runSpacing: 10,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      SizedBox(
+                        width: 220,
+                        child: Row(
+                          children: [
+                            Checkbox(
+                              value: selected.contains(m),
+                              onChanged: (v) => change(() {
+                                if (v!) {
+                                  selected.add(m);
+                                } else {
+                                  selected.remove(m);
+                                }
+                              }),
+                            ),
+                            Icon(icons[m.index], color: green),
+                            const SizedBox(width: 10),
+                            Text(
+                              labels[m.index],
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 15,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                  ],
-                  onChanged: (v) => change(() => room = v),
-                ),
-              ),
-              DropdownButton<int>(
-                value: year,
-                items: [
-                  for (int i = DateTime.now().year; i >= 2011; i--)
-                    DropdownMenuItem(value: i, child: Text('$i 年')),
-                ],
-                onChanged: (v) => change(() => year = v!),
-              ),
-              ElevatedButton.icon(
-                onPressed: selected.isEmpty || room == null
-                    ? null
-                    : () => run(false),
-                icon: const Icon(Icons.play_arrow),
-                label: const Text('生成统计'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          if (busy) const LinearProgressIndicator(),
-          if (notice != null)
-            Text(notice!, style: const TextStyle(color: Colors.deepOrange)),
-          if (data != null)
-            Text(
-              '${data.total == 0 ? '全年无普通消息' : '普通消息 ${data.total} 条'} · 通知 ${data.notifications} 条 · 已去重 ${data.duplicates} 条',
-            ),
-          for (final m in YearModule.values)
-            Card(
-              margin: const EdgeInsets.only(top: 10),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: 16,
-                      runSpacing: 10,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        SizedBox(
-                          width: 228,
-                          child: Row(
-                            children: [
-                              Checkbox(
-                                value: selected.contains(m),
-                                onChanged: (v) => change(() {
-                                  if (v!) {
-                                    selected.add(m);
-                                  } else {
-                                    selected.remove(m);
-                                  }
-                                }),
-                              ),
-                              Icon(icons[m.index], color: green),
-                              const SizedBox(width: 10),
-                              Text(
-                                labels[m.index],
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 16,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        if (selected.contains(m)) options(m),
-                      ],
-                    ),
-                    if (data != null && selected.contains(m)) ...[
-                      const Divider(),
-                      output(data, m),
+                      if (selected.contains(m)) options(m),
                     ],
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
+          ),
+
+        if (data != null && document != null) ...[
+          const Divider(height: 36),
+          Text(
+            document!['title'],
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          Text(document!['subtitle']),
+          for (final section in document!['sections']) ...[
+            const SizedBox(height: 16),
+            Text(
+              labels[YearModule.values.byName(section['id']).index],
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            output(data, YearModule.values.byName(section['id'])),
+          ],
         ],
+      ],
+    );
+    return IgnorePointer(
+      ignoring: busy || writing,
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            toolbar(),
+            const SizedBox(height: 12),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  final panel = Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: preview(),
+                  );
+                  if (box.maxWidth < 840) {
+                    return SingleChildScrollView(
+                      child: Column(
+                        children: [editor, const SizedBox(height: 16), panel],
+                      ),
+                    );
+                  }
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: SingleChildScrollView(child: editor)),
+                      const SizedBox(width: 16),
+                      SizedBox(
+                        width: 260,
+                        child: SingleChildScrollView(child: panel),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
