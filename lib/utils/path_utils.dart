@@ -25,17 +25,11 @@ class PathUtils {
         // 确保使用反斜杠
         absolutePath = absolutePath.replaceAll('/', '\\');
 
-        // 处理 UNC 路径（网络路径）
-        if (absolutePath.startsWith('\\\\')) {
-          // UNC 路径保持不变
-          return absolutePath;
-        }
-
-        // 处理长路径前缀
-        // Windows 支持最长 260 字符的路径，使用 \\?\ 前缀可以支持 32767 字符
-        // 但 sqflite_ffi 可能不支持 \\?\ 前缀，所以我们移除它
-        if (absolutePath.startsWith('\\\\?\\')) {
+        // Strip only extended drive paths. Preserve UNC and device namespaces.
+        if (RegExp(r'^\\\\\?\\[A-Za-z]:\\').hasMatch(absolutePath)) {
           absolutePath = absolutePath.substring(4);
+        } else if (absolutePath.startsWith(r'\\')) {
+          return absolutePath;
         }
 
         // 确保盘符大写（C: 而不是 c:）
