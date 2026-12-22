@@ -392,7 +392,7 @@ class AppState extends ChangeNotifier {
   // ========== 图片扫描状态结束 ==========
 
   bool _isConfigured = false;
-  String _currentPage = 'welcome';
+  String _currentPage = 'group_year';
   bool _isLoading = false;
   String? _errorMessage;
   bool _needsSafeModePrompt = false;
@@ -470,11 +470,12 @@ class AppState extends ChangeNotifier {
       // 检查配置状态
       _isConfigured = await configService.isConfigured();
 
-      // 启动时始终显示欢迎页面，让用户手动选择
-      _currentPage = 'welcome';
+      // 群聊年报入口，用户手动加载群列表
+      _currentPage = 'group_year';
 
       // 如果已配置且未延迟连接，根据配置的模式连接数据库
-      if (_isConfigured && !_autoConnectDeferred) {
+      if (_isConfigured && !_autoConnectDeferred &&
+          Platform.environment['ECHOTRACE_PREVIEW'] != '1') {
         await _autoConnectIfConfigured();
       }
 

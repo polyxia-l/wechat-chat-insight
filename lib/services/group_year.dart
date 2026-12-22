@@ -31,8 +31,9 @@ class GroupYear {
     Set<String> excluded = const {},
   }) : modules = Set.unmodifiable(selected),
        excluded = excluded.map((s) => s.trim().toLowerCase()).toSet() {
-    if (!room.endsWith('@chatroom') || top < 1 || modules.isEmpty)
+    if (!room.endsWith('@chatroom') || top < 1 || modules.isEmpty) {
       throw ArgumentError('请选择群聊、模块和有效的排名数量');
+    }
     buckets[Bucket.month] = List.filled(12, 0);
     buckets[Bucket.day] = List.filled(days, 0);
     buckets[Bucket.hour] = List.filled(24, 0);
@@ -105,8 +106,9 @@ class GroupYear {
         start = end;
         if (word.length > 1 &&
             !excluded.contains(word) &&
-            !WordCloudService.chineseStopwords.contains(word))
+            !WordCloudService.chineseStopwords.contains(word)) {
           yield word;
+        }
       }
     }
   }

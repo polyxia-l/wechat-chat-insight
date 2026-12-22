@@ -11,6 +11,7 @@ import '../widgets/privacy_agreement_dialog.dart';
 import 'settings_page.dart';
 import 'chat_page.dart';
 import 'welcome_page.dart';
+import 'group_year_page.dart';
 import 'data_management_page.dart';
 import 'analytics_page.dart';
 import 'chat_export_page.dart';
@@ -134,6 +135,8 @@ class _HomePageState extends State<HomePage> {
                       if (!appState.isConfigured &&
                           appState.currentPage == 'welcome') {
                         currentPage = const WelcomePage();
+                      } else if (appState.currentPage == 'group_year') {
+                        currentPage = GroupYearPage(database: appState.databaseService);
                       } else if (appState.currentPage == 'settings') {
                         currentPage = const SettingsPage();
                       } else if (appState.currentPage == 'data_management') {

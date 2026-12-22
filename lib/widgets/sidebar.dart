@@ -213,6 +213,15 @@ class _SidebarState extends State<Sidebar> with SingleTickerProviderStateMixin {
                             ),
                           ),
                           _SidebarButton(
+                            icon: Icons.calendar_month_outlined,
+                            label: '群聊年报',
+                            showLabel: _showContent,
+                            isSelected: appState.currentPage == 'group_year',
+                            onTap: () => unawaited(
+                              _handleNavigation(context, appState, 'group_year'),
+                            ),
+                          ),
+                          _SidebarButton(
                             icon: Icons.analytics_outlined,
                             label: '数据分析',
                             showLabel: _showContent,
