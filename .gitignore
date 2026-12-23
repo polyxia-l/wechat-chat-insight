@@ -73,3 +73,10 @@ logs/
 *.dmp
 *.jks
 key.properties
+
+# Local interactive reports
+*.html
+!assets/group_report.html
+!prototype/report-web/index.html
+!prototype/report-web/sample.html
+LocalReports/

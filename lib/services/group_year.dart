@@ -12,29 +12,42 @@ class GroupYear {
   final Set<YearModule> modules;
   final int top;
   final Set<String> excluded;
-  final Set<String> dictionary;
+  Set<String> dictionary;
   final Map<int, int> types = {};
   final Map<String, int> members = {}, words = {};
   final Map<Bucket, List<int>> buckets = {};
   final Set<int> _servers = {};
   final Set<(String, int)> _locals = {};
   int duplicates = 0, notifications = 0, unknown = 0, total = 0;
-  late final first = DateTime.utc(year);
-  late final days = DateTime.utc(year + 1).difference(first).inDays;
+  final DateTime first, last;
+  int get months =>
+      (last.year - first.year) * 12 + last.month - first.month + 1;
+  int get days => last.difference(first).inDays + 1;
+  static DateTime civil(DateTime d) => DateTime.utc(d.year, d.month, d.day);
+  void finishScan() {
+    _servers.clear();
+    _locals.clear();
+    dictionary = const {};
+  }
 
   GroupYear(
     this.room,
     this.year,
     Set<YearModule> selected, {
+    DateTime? start,
+    DateTime? end,
     this.top = 10,
     this.dictionary = const {},
     Set<String> excluded = const {},
-  }) : modules = Set.unmodifiable(selected),
+  }) : first = civil(start ?? DateTime(year)),
+       last = civil(end ?? DateTime(year, 12, 31)),
+       modules = Set.unmodifiable(selected),
        excluded = excluded.map((s) => s.trim().toLowerCase()).toSet() {
+    if (days < 1) throw const FormatException("结束日不能早于开始日");
     if (!room.endsWith('@chatroom') || top < 1 || modules.isEmpty) {
       throw ArgumentError('请选择群聊、模块和有效的排名数量');
     }
-    buckets[Bucket.month] = List.filled(12, 0);
+    buckets[Bucket.month] = List.filled(months, 0);
     buckets[Bucket.day] = List.filled(days, 0);
     buckets[Bucket.hour] = List.filled(24, 0);
     buckets[Bucket.weekday] = List.filled(7, 0);
@@ -44,7 +57,8 @@ class GroupYear {
   void add(String sourceRoom, String shard, Message m) {
     if (sourceRoom != room) return;
     final date = m.createTimeDt;
-    if (date.year != year) return;
+    final day = civil(date).difference(first).inDays;
+    if (day < 0 || day >= days) return;
     if (m.serverId != 0
         ? !_servers.add(m.serverId)
         : m.localId != 0 && !_locals.add((shard, m.localId))) {
@@ -57,13 +71,10 @@ class GroupYear {
     }
     total++;
     types.update(m.localType, (n) => n + 1, ifAbsent: () => 1);
-    final day = DateTime.utc(
-      year,
-      date.month,
-      date.day,
-    ).difference(first).inDays;
     buckets[Bucket.day]![day]++;
-    buckets[Bucket.month]![date.month - 1]++;
+    buckets[Bucket.month]![12 * (date.year - first.year) +
+        date.month -
+        first.month]++;
     buckets[Bucket.week]![(day + first.weekday - 1) ~/ 7]++;
     buckets[Bucket.weekday]![date.weekday - 1]++;
     buckets[Bucket.hour]![date.hour]++;
@@ -127,11 +138,15 @@ class GroupYear {
     Bucket trend = Bucket.month,
     Bucket heat = Bucket.day,
     int wordLimit = 30,
+    int? takeMembers,
+    Set<YearModule>? enabled,
   }) {
     if (members.values.fold(unknown, (a, b) => a + b) != total ||
         buckets.values.any((v) => v.reduce((a, b) => a + b) != total)) {
       throw StateError('消息数量核对失败');
     }
+    final modules = enabled ?? this.modules;
+    final top = takeMembers ?? this.top;
     final leaders = ordered(members, top);
     final tokens = ordered(words, wordLimit);
     return {
@@ -146,7 +161,7 @@ class GroupYear {
         'total': {
           'count': total,
           'daily': total / days,
-          'monthly': total / 12,
+          'monthly': total / months,
           'active': buckets[Bucket.day]!.where((n) => n > 0).length,
           'types': types.map((k, v) => MapEntry('$k', v)),
         },

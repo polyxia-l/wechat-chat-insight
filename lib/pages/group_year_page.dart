@@ -1,3 +1,7 @@
+import 'dart:io';
+import 'package:file_picker/file_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../services/group_html.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -46,7 +50,120 @@ class _GroupYearPageState extends State<GroupYearPage> {
   Map<String, String> rooms = {}, names = {};
   GroupYear? report;
   String? source;
-  static Future<Set<String>>? lexicon;
+  final cache = GroupReportCache();
+  int namesScan = -1;
+  DateTimeRange? custom;
+  DateTime get start => custom?.start ?? DateTime(year);
+  DateTime get end => custom?.end ?? DateTime(year, 12, 31);
+  final history = <String>[];
+  String? lastFile;
+  String get period =>
+      custom == null ? '$year' : '${dateKey(start)} — ${dateKey(end)}';
+  String get defaultTitle => custom == null ? '$group $year 年度群聊报告' : '群聊时光报告';
+  String get defaultSub => custom == null ? '这一年，我们的群聊时光' : '这段时间，我们的群聊时光';
+
+  Future<void> pickDates() async {
+    final dates = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2011),
+      cancelText: '取消',
+      confirmText: '确定',
+      fieldStartLabelText: '开始日期',
+      fieldEndLabelText: '结束日期',
+      lastDate: DateTime(2100, 12, 31),
+      initialDateRange: DateTimeRange(start: start, end: end),
+      helpText: '选择统计区间（含首尾两天）',
+      saveText: '确定',
+    );
+    if (dates != null && mounted) {
+      change(() {
+        year = dates.start.year;
+        custom =
+            dates.start == DateTime(year) &&
+                dates.end == DateTime(year, 12, 31) &&
+                year <= DateTime.now().year
+            ? null
+            : dates;
+      });
+    }
+  }
+
+  Future<void> openFile(String path) async {
+    try {
+      if (!await File(path).exists() ||
+          !await launchUrl(
+            Uri.file(path),
+            mode: LaunchMode.externalApplication,
+          )) {
+        throw StateError('open');
+      }
+    } catch (_) {
+      if (mounted) setState(() => notice = '无法打开，请检查文件是否存在及默认浏览器设置。');
+    }
+  }
+
+  Future<void> exportReport({bool update = false}) async {
+    if (busy || room == null) return;
+    String? path = update ? lastFile : null;
+    try {
+      path ??= await FilePicker.platform.saveFile(
+        dialogTitle: '保存离线报告',
+        fileName: GroupHtml.filename(
+          group.contains("@chatroom") ? "群聊" : group,
+          start,
+          end,
+        ),
+        type: FileType.custom,
+        allowedExtensions: ['html'],
+      );
+      if (path == null || !mounted) return;
+      final target = path.toLowerCase().endsWith('.html') ? path : '$path.html';
+      final existing = await File(target).exists();
+      if (existing) {
+        if (!mounted) return;
+        final yes = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('覆盖此报告？'),
+            content: Text(target),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('取消'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('确认覆盖'),
+              ),
+            ],
+          ),
+        );
+        if (yes != true) return;
+      }
+      if (!mounted) return;
+      await run(false, refresh: update);
+      if (!mounted || document == null) return;
+      setState(() {
+        busy = true;
+        notice = '正在写入独立 HTML…';
+      });
+      await GroupHtml.save(
+        target,
+        await GroupHtml.build(document!),
+        overwrite: existing,
+      );
+      lastFile = target;
+      history.remove(target);
+      history.insert(0, target);
+      if (history.length > 10) history.removeLast();
+      notice = '已保存 · $target';
+    } catch (_) {
+      notice = '报告保存失败，请检查文件权限、文件名、可用空间或另存为。';
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   final title = TextEditingController();
   final subtitle = TextEditingController();
   ReportTheme theme = ReportTheme.light;
@@ -57,7 +174,7 @@ class _GroupYearPageState extends State<GroupYearPage> {
   bool writing = false;
   String get group => rooms[room] ?? '群聊';
   String get heading =>
-      title.text.trim().isEmpty ? '$group $year 年度群聊报告' : title.text.trim();
+      title.text.trim().isEmpty ? defaultTitle : title.text.trim();
 
   @override
   void initState() {
@@ -258,7 +375,7 @@ class _GroupYearPageState extends State<GroupYearPage> {
               onChanged: (_) => change(() {}),
               decoration: InputDecoration(
                 labelText: '报告标题',
-                hintText: '$group $year 年度群聊报告',
+                hintText: defaultTitle,
                 isDense: true,
               ),
             ),
@@ -268,9 +385,9 @@ class _GroupYearPageState extends State<GroupYearPage> {
             child: TextField(
               controller: subtitle,
               onChanged: (_) => change(() {}),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: '副标题',
-                hintText: '这一年，我们的群聊时光',
+                hintText: defaultSub,
                 isDense: true,
               ),
             ),
@@ -344,7 +461,7 @@ class _GroupYearPageState extends State<GroupYearPage> {
                   ? CrossAxisAlignment.center
                   : CrossAxisAlignment.start,
               children: [
-                Text('封面   /   $group · $year'),
+                Text('封面   /   $group · $period'),
                 const SizedBox(height: 12),
                 Text(
                   heading,
@@ -357,7 +474,7 @@ class _GroupYearPageState extends State<GroupYearPage> {
                 const SizedBox(height: 6),
                 Text(
                   subtitle.text.trim().isEmpty
-                      ? '这一年，我们的群聊时光'
+                      ? defaultSub
                       : subtitle.text.trim(),
                 ),
               ],
@@ -429,10 +546,15 @@ class _GroupYearPageState extends State<GroupYearPage> {
     report = null;
     notice = null;
   });
-  Future<void> run(bool load) async {
+  Future<void> run(bool load, {bool refresh = false}) async {
     if (busy) return;
     FocusScope.of(context).unfocus();
-    change(() => busy = true);
+    setState(() {
+      busy = true;
+      document = null;
+      report = null;
+      notice = load ? '正在加载群聊…' : '正在核对备份并汇总消息…';
+    });
     final db = widget.database;
     try {
       if (!db.isConnected || db.mode != DatabaseMode.decrypted) {
@@ -447,35 +569,41 @@ class _GroupYearPageState extends State<GroupYearPage> {
         };
         source = db.dbPath;
         room = null;
-        if (rooms.isEmpty) notice = '备份中没有群聊。';
+        notice = rooms.isEmpty ? '备份中没有群聊。' : null;
         return;
       }
       if (room == null || db.dbPath != source) throw StateError('请重新加载并选择群聊。');
       final config = snapshot();
-      final useWords = config.order.contains(YearModule.keywords);
-      final dictionary = useWords
-          ? await (lexicon ??= rootBundle
-                .loadString('assets/segmentation/dict.txt')
-                .then(
-                  (s) => s
-                      .split('\n')
-                      .map((line) => line.split(' ').first)
-                      .toSet(),
-                ))
-          : <String>{};
-      final data = config.engine(room!, year, dictionary);
-      await for (final row in db.annualRows(room!, year)) {
-        if (!mounted) return;
-        data.add(room!, row.shard, row.message);
+      final data = await cache.load(
+        source!,
+        room!,
+        start,
+        end,
+        config,
+        refresh: refresh,
+      );
+      if (!mounted) return;
+      if (namesScan != cache.scans) {
+        names = {};
+        namesScan = cache.scans;
       }
       if (selected.contains(YearModule.ranking)) {
-        names = await db.getDisplayNames(
-          data.ordered(data.members, config.top).map((e) => e.key).toList(),
-        );
+        final missing = data
+            .ordered(data.members, config.top)
+            .map((e) => e.key)
+            .where((id) => !names.containsKey(id))
+            .toList();
+        if (missing.isNotEmpty) {
+          final resolved = await db.getDisplayNames(missing);
+          for (final id in missing) {
+            names[id] = resolved[id] ?? id;
+          }
+        }
       }
       if (db.dbPath != source) throw StateError('连接已变化，请重新加载。');
-      document = config.assemble(data, group, names);
+      document = GroupHtml.document(config, data, group, names);
       report = data;
+      notice = null;
     } on FormatException catch (e) {
       notice = e.message;
     } on StateError catch (e) {
@@ -553,11 +681,15 @@ class _GroupYearPageState extends State<GroupYearPage> {
   String bucketLabel(GroupYear data, Bucket b, int i) {
     if (b == Bucket.day) {
       final date = data.first.add(Duration(days: i));
-      return '${date.month}/${date.day}';
+      return dateKey(date);
     }
     if (b == Bucket.weekday) return '星期${'一二三四五六日'[i]}';
     if (b == Bucket.hour) return '$i:00';
-    return b == Bucket.month ? '${i + 1}月' : '第${i + 1}周';
+    return b == Bucket.month
+        ? dateKey(
+            DateTime.utc(data.first.year, data.first.month + i),
+          ).substring(0, 7)
+        : '第${i + 1}周';
   }
 
   Widget chart(GroupYear data, Bucket b, bool calendar) {
@@ -683,9 +815,9 @@ class _GroupYearPageState extends State<GroupYearPage> {
           spacing: 20,
           runSpacing: 8,
           children: [
-            Text('全年 ${data.total} 条'),
+            Text('合计 ${data.total} 条'),
             Text('日均 ${(data.total / data.days).toStringAsFixed(2)}'),
-            Text('月均 ${(data.total / 12).toStringAsFixed(2)}'),
+            Text('月均 ${(data.total / data.months).toStringAsFixed(2)}'),
             Text(
               '活跃 ${data.buckets[Bucket.day]!.where((n) => n > 0).length} 天',
             ),
@@ -699,7 +831,7 @@ class _GroupYearPageState extends State<GroupYearPage> {
       case YearModule.calendar:
         return chart(data, heat, true);
       case YearModule.ranking:
-        final leaders = data.ordered(data.members, data.top);
+        final leaders = data.ordered(data.members, int.parse(limit.text));
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -770,30 +902,89 @@ class _GroupYearPageState extends State<GroupYearPage> {
               ),
             ),
             DropdownButton<int>(
-              value: year,
+              value: custom == null ? year : null,
+              hint: const Text('自定义'),
               items: [
                 for (int i = DateTime.now().year; i >= 2011; i--)
                   DropdownMenuItem(value: i, child: Text('$i 年')),
               ],
-              onChanged: (v) => change(() => year = v!),
+              onChanged: (v) => change(() {
+                year = v!;
+                custom = null;
+              }),
+            ),
+            OutlinedButton.icon(
+              onPressed: pickDates,
+              icon: const Icon(Icons.date_range),
+              label: Text(custom == null ? '自定义日期' : period),
             ),
             ElevatedButton.icon(
               onPressed: selected.isEmpty || room == null
                   ? null
                   : () => run(false),
               icon: const Icon(Icons.play_arrow),
-              label: const Text('生成报告'),
+              label: const Text('统计预览'),
             ),
           ],
         ),
         const SizedBox(height: 12),
         appearance(),
+        Wrap(
+          spacing: 10,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            FilledButton.icon(
+              onPressed: room == null || selected.isEmpty
+                  ? null
+                  : () => exportReport(),
+              icon: const Icon(Icons.save_alt),
+              label: Text(lastFile == null ? '生成 HTML 报告' : '另存为新报告'),
+            ),
+            TextButton(
+              onPressed: room == null ? null : () => run(false, refresh: true),
+              child: const Text('刷新统计'),
+            ),
+            if (lastFile != null) ...[
+              OutlinedButton(
+                onPressed: () => openFile(lastFile!),
+                child: const Text('打开报告'),
+              ),
+              TextButton(
+                onPressed: room == null
+                    ? null
+                    : () => exportReport(update: true),
+                child: const Text('重新统计并覆盖'),
+              ),
+            ],
+            if (history.isNotEmpty)
+              PopupMenuButton<String>(
+                onSelected: openFile,
+                itemBuilder: (_) => [
+                  for (final f in history)
+                    PopupMenuItem(value: f, child: Text(f)),
+                ],
+                child: const Text('本次导出记录'),
+              ),
+          ],
+        ),
+        const Text(
+          '仅使用已连接的本地备份。报告包含群名、成员昵称及所选统计，分享前请核对。',
+          style: TextStyle(fontSize: 12),
+        ),
         if (busy) const LinearProgressIndicator(),
         if (notice != null)
-          Text(notice!, style: const TextStyle(color: Colors.deepOrange)),
+          SelectableText(
+            notice!,
+            style: TextStyle(
+              color: busy || notice!.startsWith('已')
+                  ? green
+                  : Colors.deepOrange,
+            ),
+          ),
         if (data != null)
           Text(
-            '${data.total == 0 ? '全年无普通消息' : '普通消息 ${data.total} 条'} · 通知 ${data.notifications} 条 · 已去重 ${data.duplicates} 条',
+            '${data.total == 0 ? '区间无普通消息' : '普通消息 ${data.total} 条'} · 通知 ${data.notifications} 条 · 已去重 ${data.duplicates} 条',
           ),
         for (final m in YearModule.values)
           Card(

@@ -37,7 +37,7 @@ function heat(box,values,start){
  const grid=box.querySelector('.grid'),max=Math.max(...values)||1
  values.forEach((v,i)=>{
  const date=iso(start+day*i),col=2+Math.floor((offset+i)/7)
- if(i===0||date.endsWith('-01')){
+ if(i===0||(date.endsWith('-01')&&i>=10)){
  const label=document.createElement('small')
  label.textContent=date.slice(5,7)+'月'
  label.style.gridArea='1/'+col

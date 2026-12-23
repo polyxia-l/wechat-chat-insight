@@ -80,7 +80,7 @@ function render(r){
     <footer>${id==='total'?`已排除 ${num(r.notifications)} 条系统通知与 ${num(r.duplicates)} 条重复消息　·　`:''}虚构数据示例</footer>
    </section>`
    const el=$('article')
-   if(!data||!Object.keys(data).length)el.innerHTML=empty
+   if(!data||!Object.keys(data).length||(data.values && !data.values.some(Boolean)))el.innerHTML=empty
    else if(['trend','calendar'].includes(id))plot(el,data,id,start,end)
    else ({total,ranking,keywords})[id](el,data,config)
  }

@@ -96,6 +96,7 @@ flutter:
   uses-material-design: true
 
   assets:
+    - assets/group_report.html
     - assets/segmentation/
     - assets/HarmonyOS_SansSC/
     - assets/dll/

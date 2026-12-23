@@ -5406,7 +5406,7 @@ class DatabaseService {
   }
 
   /// Scope reads to the connected backup. Never fall back to another account.
-  Stream<({String shard, Message message})> annualRows(String room, int year) async* {
+  Stream<({String shard, Message message})> annualRows(String room, int year, {DateTime? start, DateTime? end}) async* {
     final path = _sessionDbPath;
     if (_mode != DatabaseMode.decrypted || _sessionDb == null || path == null) {
       throw StateError('请先在设置中连接微信备份数据库');
@@ -5432,8 +5432,8 @@ class DatabaseService {
             WHERE m.create_time >= ? AND m.create_time < ?
             ${cursor == null ? '' : 'AND m.rowid > ?'}
             ORDER BY m.rowid LIMIT 500
-          """,[DateTime(year).millisecondsSinceEpoch ~/ 1000,
-              DateTime(year+1).millisecondsSinceEpoch ~/ 1000, if(cursor!=null) cursor]);
+          """,[DateTime(start?.year ?? year,start?.month ?? 1,start?.day ?? 1).millisecondsSinceEpoch ~/ 1000,
+              DateTime(end?.year ?? year,end?.month ?? 12,(end?.day ?? 31)+1).millisecondsSinceEpoch ~/ 1000, if(cursor!=null) cursor]);
           if(rows.isEmpty) break;
           for(final row in rows) {
             yield (shard: file.path, message: Message.fromMap(row,myWxid:_currentAccountWxid));

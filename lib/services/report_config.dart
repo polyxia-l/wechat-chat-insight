@@ -106,7 +106,13 @@ class ReportConfig {
     String group,
     Map<String, String> names,
   ) {
-    final raw = data.result(trend: trend, heat: heat, wordLimit: wordLimit);
+    final raw = data.result(
+      enabled: order.toSet(),
+      takeMembers: top,
+      trend: trend,
+      heat: heat,
+      wordLimit: wordLimit,
+    );
     final sections = <Map<String, Object>>[];
     for (final m in order) {
       final payload = Map<String, dynamic>.from(raw[m.name] as Map);
