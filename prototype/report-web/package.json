@@ -1,0 +1,1 @@
+{"private":true,"scripts":{"build":"node bundle.mjs"},"dependencies":{"echarts":"5.6.0"},"devDependencies":{"playwright":"1.56.1"}}
