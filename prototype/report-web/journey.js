@@ -13,13 +13,22 @@ function render(r){
  calendar:'一个格子，一天的热闹。选中日期，看看那天聊了多少。',
  keywords:'那些反复提起的词，串起了我们聊过的话题。'
  }
+ let artSize
  function cover(){
+ const heading=safe(r.title)
+ const isDefault=r.title===String(r.group).trim()+' '+r.year+' 年度群聊报告'
  $('main').innerHTML=`<section id="cover">${$('#art').innerHTML}<div class="intro">
- <div class="group"><svg width="24" height="22" viewBox="0 0 24 22" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="7" r="4"/><path d="M2 20a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 7M17 14q5 1 5 6"/></svg>${safe(r.group)}</div>
- <div class="stamp ${r.range?'range':'normal'}">${safe(stamp)}</div><h1>${safe(r.title)}</h1>
- <div class="sub">${safe(r.subtitle)}</div><time>${period}</time>
- <a class="cta" href="#contents">开始探索　→</a></div></section>
+ <div class="group"><svg width="24" height="22" viewBox="0 0 24 22" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="7" r="4"/><path d="M2 20a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 7M17 14q5 1 5 6"/></svg><span>${safe(r.group)}</span></div>
+ <div class="stamp ${r.range?'range':'normal'}">${safe(stamp)}</div><h1${isDefault?' class="annual-heading"':''}>${isDefault?heading.replace(/年度群聊报告$/,'<span>$&</span>'):heading}</h1>
+ <div class="sub">${safe(r.subtitle)}</div><time>${period.split(" — ").map(d=>`<span>${d}</span>`).join(" — ")}</time>
+ <a class="cover-entry" href="#contents">进入时光回廊<svg viewBox="0 0 26 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10H23M16 3L23 10L16 17"/></svg></a></div></section>
 `
+ // Correct the foreground aspect ratio without stretching the shared landscape.
+ const scene=$('#cover .scene')
+ artSize=new ResizeObserver(([{contentRect:{width,height}}])=>{
+   if(width)scene.style.setProperty('--shape-x',Math.min(1.04,1.8*height/width))
+ })
+ artSize.observe(scene)
  }
  const main=$('main'), sections=r.sections, opened=new Set()
  const title=id=>id==='ranking'?'消息数量排行榜':(r.range?'':'年度')+names[id]
@@ -98,9 +107,20 @@ function render(r){
    </section>`
    $('#again').onclick=()=>{last=null;directoryY=0;navigate('contents')}
  }
+ // Only the cover handoff needs to shield the incoming bubbles.
+ const header=$('header'),brand=$('.brand')
+ let handoff=null, gesture
+ function releaseCover(){
+   if(!handoff)return
+   clearTimeout(handoff.timer)
+   header.inert=main.inert=false
+   handoff=null
+ }
  function mount(id){
    charts.splice(0).forEach(c=>c.dispose())
+   artSize?.disconnect()
    current=id
+   brand.hash=id==='cover'?'contents':'cover'
    const reading=opened.has(id)
    document.body.dataset.view=reading?'story':id
    $('#progress').innerHTML=reading||id==='end'?'<a href="#contents">←　返回探索</a>':id==='contents'?'<a href="#cover">←　报告首页</a>':''
@@ -110,17 +130,34 @@ function render(r){
    else story(id)
    scrollTo({top:id==='contents'?directoryY:0,behavior:'instant'})
    const focus=id==='contents'&&last?main.querySelector('[data-story="'+last+'"]'):null
-   ;(focus||main).focus({preventScroll:true})
+   const restoreFocus=()=>(focus||main).focus({preventScroll:true})
+   if(!handoff)restoreFocus()
    main.classList.remove('away')
    main.firstElementChild.classList.add('enter')
    document.title=(reading?title(id):id==='end'?'写给我们的信':id==='contents'?'气泡探索':r.title)+' · EchoTrace'
-   busy=false
+   if(!handoff){busy=false;return}
+   const active=handoff
+   const finish=()=>{
+     if(active!==handoff)return
+     releaseCover()
+     busy=false
+     restoreFocus()
+   }
+   const entry=main.firstElementChild.getAnimations().find(a=>a.animationName==='appear')
+   if(!entry)return finish()
+   active.timer=setTimeout(finish,reduced()?190:440)
+   entry.finished.then(finish,finish)
  }
  function route(id){
+   releaseCover()
    clearTimeout(pending)
    if(!['cover','contents'].includes(id)&&!opened.has(id)&&!(id==='end'&&complete())){
      id='contents'
      history.replaceState(null,'','#contents')
+   }
+   if(current==='cover'&&id==='contents'){
+     handoff={}
+     header.inert=main.inert=true
    }
    busy=true
    main.classList.add('away')
@@ -135,14 +172,43 @@ function render(r){
    history.pushState({from:current},'','#'+id)
    route(id)
  }
+ // Pointer events classify gestures only. Native click remains the sole entry.
+ const listeners=new AbortController()
+ const watch=(type,fn)=>document.addEventListener(type,fn,{signal:listeners.signal,passive:true})
+ watch('pointerdown',e=>{
+   if(current!=='cover')return
+   if(!e.isPrimary){if(gesture)gesture.skip=true;return}
+   gesture={x:e.clientX,y:e.clientY,id:e.pointerId,time:e.timeStamp,touch:e.pointerType==='touch'}
+ })
+ watch('pointermove',e=>{
+   if(gesture?.id===e.pointerId&&e.buttons&&Math.hypot(gesture.x-e.clientX,gesture.y-e.clientY)>8)gesture.skip=true
+ })
+ watch('pointercancel',()=>{if(gesture)gesture.skip=true})
  document.onclick=e=>{
+   if(handoff){e.preventDefault();return}
+   if(current==='cover'){
+     const target=e.target
+     if(e.defaultPrevented||!target.closest('#cover,header')||$('dialog[open]')||
+        target.closest('button,input,select,textarea,dialog,[contenteditable],a:not(.brand,.cover-entry)'))return
+     if(e.button!==0||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return
+     e.preventDefault()
+     if(e.detail&&(gesture?.skip||(gesture?.touch&&e.timeStamp-gesture.time>550)||window.getSelection()?.isCollapsed===false))return
+     navigate('contents')
+     return
+   }
    const a=e.target.closest('a[href^="#"]')
    if(a){e.preventDefault();navigate(a.hash.slice(1))}
  }
  window.onpopstate=()=>route(location.hash.slice(1))
  history.scrollRestoration='manual'
  history.replaceState(null,'','#cover')
- render.cancel=()=>clearTimeout(pending)
+ render.cancel=()=>{
+   clearTimeout(pending)
+   releaseCover()
+   artSize?.disconnect()
+   listeners.abort()
+   brand.hash='cover'
+ }
  mount('cover')
 }
 render(sample)
