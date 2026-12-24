@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -59,8 +60,6 @@ class _GroupYearPageState extends State<GroupYearPage> {
   String? lastFile;
   String get period =>
       custom == null ? '$year' : '${dateKey(start)} — ${dateKey(end)}';
-  String get defaultTitle => custom == null ? '$group $year 年度群聊报告' : '群聊时光报告';
-  String get defaultSub => custom == null ? '这一年，我们的群聊时光' : '这段时间，我们的群聊时光';
 
   Future<void> pickDates() async {
     final dates = await showDateRangePicker(
@@ -173,8 +172,6 @@ class _GroupYearPageState extends State<GroupYearPage> {
   Map<String, dynamic>? document;
   bool writing = false;
   String get group => rooms[room] ?? '群聊';
-  String get heading =>
-      title.text.trim().isEmpty ? defaultTitle : title.text.trim();
 
   @override
   void initState() {
@@ -311,226 +308,1135 @@ class _GroupYearPageState extends State<GroupYearPage> {
     }
   }
 
-  Widget toolbar() => Wrap(
-    spacing: 10,
-    runSpacing: 6,
-    crossAxisAlignment: WrapCrossAlignment.center,
-    children: [
-      const Text(
-        '群聊年报',
-        style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
-      ),
-      SizedBox(
-        width: 170,
-        child: DropdownButton<String>(
-          isExpanded: true,
-          value: active,
-          hint: const Text('加载本地方案'),
-          items: [
-            for (final name in library?.plans.keys ?? <String>[])
-              DropdownMenuItem(
-                value: name,
-                child: Text(
-                  '${name == library?.primary ? '★ ' : ''}$name',
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-          ],
-          onChanged: apply,
-        ),
-      ),
-      OutlinedButton.icon(
-        onPressed: library == null ? null : () => manage('save'),
-        icon: const Icon(Icons.save_outlined, size: 18),
-        label: Text(
-          active == null
-              ? '保存方案'
-              : edited
-              ? '保存修改'
-              : '保存方案',
-        ),
-      ),
-      if (active != null)
-        PopupMenuButton<String>(
-          tooltip: '管理方案',
-          onSelected: manage,
-          itemBuilder: (_) => const [
-            PopupMenuItem(value: 'new', child: Text('另存为新方案')),
-            PopupMenuItem(value: 'copy', child: Text('复制已保存方案')),
-            PopupMenuItem(value: 'default', child: Text('设为默认')),
-            PopupMenuItem(value: 'delete', child: Text('删除方案')),
-          ],
-        ),
-      TextButton(onPressed: () => apply(null), child: const Text('恢复默认')),
-    ],
-  );
+  static const ink = Color(0xff142f29),
+      muted = Color(0xff536c63),
+      forest = Color(0xff006b43),
+      mint = Color(0xffe2f5ea),
+      line = Color(0xffdbe6df),
+      danger = Color(0xffb42318);
+  static const descriptions = [
+    '总数、日均、月均、活跃天数',
+    '按时间统计消息',
+    '成员消息量排名',
+    '活跃时间分布',
+    '高频词',
+  ];
+  YearModule? expanded;
+  bool inspecting = false;
+  final editorScroll = ScrollController(), previewScroll = ScrollController();
+  bool get locked => busy || writing;
+  bool invalid(TextEditingController c, int high) {
+    final n = int.tryParse(c.text);
+    return n == null || n < 1 || n > high;
+  }
 
-  Widget appearance() => Column(
+  String? get problem {
+    if (selected.isEmpty) return '请至少启用一个模块';
+    if (invalid(limit, 1000)) return '成员 Top N 请输入 1–1000';
+    if (invalid(wordLimit, 200)) return '关键词数量请输入 1–200';
+    return null;
+  }
+
+  String? get blocked =>
+      problem ??
+      (room == null
+          ? '请先加载并选择群聊'
+          : !widget.database.isConnected || widget.database.dbPath != source
+          ? '连接已变化，请重新加载群聊'
+          : null);
+  String get displayGroup =>
+      group.trim().isEmpty || group.contains('@chatroom') ? '群聊' : group;
+  bool get wholeYear =>
+      start == DateTime(start.year) && end == DateTime(start.year, 12, 31);
+  String get titleHint =>
+      wholeYear ? '$displayGroup ${start.year} 年度群聊报告' : '群聊时光报告';
+  String get subtitleHint => wholeYear ? '这一年，我们的群聊时光' : '这段时间，我们的群聊时光';
+  TextStyle style(double size, {Color color = ink, bool bold = false}) =>
+      TextStyle(
+        fontFamily: 'HarmonyOS Sans SC',
+        fontFamilyFallback: const ['Microsoft YaHei UI'],
+        color: color,
+        fontSize: size,
+        height: 1.38,
+        fontWeight: bold ? FontWeight.w600 : FontWeight.w400,
+      );
+  Widget caption(String s) => Text(s, style: style(13, color: muted));
+  Widget box(Widget child, {double pad = 16}) => Container(
+    width: double.infinity,
+    padding: EdgeInsets.all(
+      MediaQuery.sizeOf(context).height < 650 ? min(12.0, pad) : pad,
+    ),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      border: Border.all(color: line),
+      borderRadius: BorderRadius.circular(16),
+    ),
+    child: child,
+  );
+  Widget label(String text, Widget field, {Widget? action}) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Row(
         children: [
-          Expanded(
-            child: TextField(
-              controller: title,
-              onChanged: (_) => change(() {}),
-              decoration: InputDecoration(
-                labelText: '报告标题',
-                hintText: defaultTitle,
-                isDense: true,
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: TextField(
-              controller: subtitle,
-              onChanged: (_) => change(() {}),
-              decoration: InputDecoration(
-                labelText: '副标题',
-                hintText: defaultSub,
-                isDense: true,
-              ),
-            ),
-          ),
+          Expanded(child: Text(text, style: style(14, bold: true))),
+          ?action,
         ],
       ),
-      Wrap(
-        spacing: 12,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          const Text('封面'),
-          DropdownButton<CoverStyle>(
-            value: cover,
-            items: [
-              for (final c in CoverStyle.values)
-                DropdownMenuItem(
-                  value: c,
-                  child: Text(['经典', '居中', '色带'][c.index]),
-                ),
-            ],
-            onChanged: (v) => change(() => cover = v!),
-          ),
-          const Text('主题'),
-          for (final t in ReportTheme.values)
-            ChoiceChip(
-              label: Text(['浅色', '深色', '海蓝'][t.index]),
-              selected: t == theme,
-              onSelected: (_) => change(() => theme = t),
-            ),
-        ],
-      ),
+      const SizedBox(height: 8),
+      field,
     ],
   );
-
-  Widget preview() {
-    final items = selected.toList();
-    final color = [
-      const Color(0xffe0f6ec),
-      const Color(0xff20283a),
-      const Color(0xff075884),
-    ][theme.index];
-    final ink = theme == ReportTheme.light
-        ? const Color(0xff11573d)
-        : Colors.white;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const Text(
-          '报告结构预览',
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(14),
-            border: cover == CoverStyle.stripe
-                ? const Border(
-                    left: BorderSide(width: 9, color: Color(0xff29bf99)),
-                  )
-                : null,
+  Widget pair(
+    Widget a,
+    Widget b, {
+    double at = 600,
+    int left = 1,
+    int right = 1,
+  }) => LayoutBuilder(
+    builder: (context, c) =>
+        c.maxWidth < at * MediaQuery.textScalerOf(context).scale(1)
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [a, const SizedBox(height: 14), b],
+          )
+        : Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(flex: left, child: a),
+              const SizedBox(width: 16),
+              Expanded(flex: right, child: b),
+            ],
           ),
-          child: DefaultTextStyle(
-            style: TextStyle(color: ink, fontSize: 13),
-            textAlign: cover == CoverStyle.centered
-                ? TextAlign.center
-                : TextAlign.start,
-            child: Column(
-              crossAxisAlignment: cover == CoverStyle.centered
-                  ? CrossAxisAlignment.center
-                  : CrossAxisAlignment.start,
-              children: [
-                Text('封面   /   $group · $period'),
-                const SizedBox(height: 12),
-                Text(
-                  heading,
-                  style: TextStyle(
-                    color: ink,
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
+  );
+  Widget badge(String text, {double size = 22}) => Container(
+    width: size,
+    height: size,
+    alignment: Alignment.center,
+    decoration: const BoxDecoration(shape: BoxShape.circle, color: forest),
+    child: FittedBox(
+      child: Text(text, style: style(13, bold: true, color: Colors.white)),
+    ),
+  );
+  Widget section(int n, String text, String note, Widget child) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Wrap(
+        spacing: 14,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              badge('$n'),
+              const SizedBox(width: 8),
+              Text(text, style: style(20, bold: true)),
+            ],
+          ),
+          caption(note),
+        ],
+      ),
+      const SizedBox(height: 8),
+      child,
+      SizedBox(height: MediaQuery.sizeOf(context).height < 650 ? 12 : 20),
+    ],
+  );
+  Widget action(
+    IconData icon,
+    String text,
+    VoidCallback? onTap, {
+    bool tint = false,
+  }) => OutlinedButton.icon(
+    onPressed: onTap,
+    style: OutlinedButton.styleFrom(
+      visualDensity: VisualDensity.standard,
+      textStyle: style(14, bold: true),
+      backgroundColor: tint ? mint : Colors.white,
+      foregroundColor: forest,
+      disabledForegroundColor: muted,
+      side: BorderSide(color: tint ? const Color(0xffb4e1c9) : line),
+      minimumSize: const Size(110, 40),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+    ),
+    icon: Icon(icon, size: 18),
+    label: Text(text),
+  );
+  Future<void> choosePlan(String? name) async {
+    bool dirty = edited;
+    if (dirty) {
+      try {
+        dirty =
+            jsonEncode(snapshot()) !=
+            jsonEncode(library?.plans[active] ?? ReportConfig());
+      } on FormatException {
+        dirty = true;
+      }
+    }
+    if (dirty) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(name == null ? '恢复默认配置？' : '加载其他方案？'),
+          content: Text(
+            name == null ? '将重置外观、章节和参数，保留群聊和日期。' : '未保存的配置将被替换，群聊和日期保持不变。',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('取消'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('继续'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+    }
+    apply(name);
+  }
+
+  Widget toolbar() => LayoutBuilder(
+    builder: (context, c) {
+      final plans = library?.plans.keys ?? const <String>[];
+      final controls = Wrap(
+        spacing: 8,
+        runSpacing: 6,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          PopupMenuButton<String>(
+            enabled: plans.isNotEmpty,
+            tooltip: active ?? '加载本地方案',
+            onSelected: choosePlan,
+            itemBuilder: (_) => [
+              for (final s in plans)
+                PopupMenuItem(
+                  value: s,
+                  child: Text('${library?.primary == s ? '★ ' : ''}$s'),
+                ),
+            ],
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              constraints: const BoxConstraints(minHeight: 40, maxWidth: 165),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(9),
+                border: Border.all(color: line),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.folder_open_outlined,
+                    size: 18,
+                    color: green,
+                  ),
+                  const SizedBox(width: 7),
+                  Flexible(
+                    child: Text(
+                      active ?? '加载方案',
+                      style: style(14, color: plans.isEmpty ? muted : ink),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const Icon(Icons.expand_more, size: 17, color: muted),
+                ],
+              ),
+            ),
+          ),
+          action(
+            Icons.save_outlined,
+            active != null && edited ? '保存修改' : '保存方案',
+            library == null || problem != null ? null : () => manage('save'),
+            tint: true,
+          ),
+          action(Icons.restart_alt, '恢复默认', () => choosePlan(null)),
+          if (active != null)
+            PopupMenuButton<String>(
+              tooltip: '管理方案',
+              onSelected: manage,
+              itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: 'new',
+                  enabled: problem == null,
+                  child: const Text('另存为新方案'),
+                ),
+                const PopupMenuItem(value: 'copy', child: Text('复制已保存方案')),
+                const PopupMenuItem(value: 'default', child: Text('设为默认')),
+                const PopupMenuItem(value: 'delete', child: Text('删除方案')),
+              ],
+            ),
+        ],
+      );
+      final w = c.maxWidth / MediaQuery.textScalerOf(context).scale(1);
+      final name = Text('群聊年报', style: style(28, bold: true));
+      final intro = caption('生成专属于你们的微信年度报告');
+      return Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 12,
+        runSpacing: 10,
+        children: [
+          if (w >= 910)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [name, const SizedBox(width: 16), intro],
+            )
+          else
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [name, if (w >= 780) intro],
+            ),
+          controls,
+        ],
+      );
+    },
+  );
+  Widget dropdown<T>(
+    T? value,
+    String hint,
+    Map<T, String> entries,
+    ValueChanged<T?> onChanged,
+  ) => Container(
+    constraints: const BoxConstraints(minHeight: 40),
+    padding: const EdgeInsets.symmetric(horizontal: 10),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(8),
+      border: Border.all(color: const Color(0xffa5b8ae)),
+    ),
+    child: DropdownButtonHideUnderline(
+      child: DropdownButton<T>(
+        isExpanded: true,
+        isDense: true,
+        value: value,
+        style: style(14),
+        menuMaxHeight: 360,
+        borderRadius: BorderRadius.circular(12),
+        itemHeight: null,
+        icon: const Icon(Icons.expand_more, size: 18),
+        hint: Text(
+          hint,
+          style: style(14, color: muted),
+          overflow: TextOverflow.ellipsis,
+        ),
+        selectedItemBuilder: (_) => [
+          for (final s in entries.values)
+            Tooltip(
+              message: s,
+              child: Text(s, overflow: TextOverflow.ellipsis),
+            ),
+        ],
+        items: [
+          for (final e in entries.entries)
+            DropdownMenuItem(
+              value: e.key,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Text(e.value),
+              ),
+            ),
+        ],
+        onChanged: onChanged,
+      ),
+    ),
+  );
+  Widget basics() {
+    final counts = <String, int>{};
+    for (final v in rooms.values) {
+      counts[v] = (counts[v] ?? 0) + 1;
+    }
+    return box(
+      pair(
+        label(
+          '选择微信群聊',
+          dropdown(room, rooms.isEmpty ? '请先加载群聊' : '请选择群聊', {
+            for (final e in rooms.entries)
+              e.key: counts[e.value]! > 1 ? '${e.value} · ${e.key}' : e.value,
+          }, (v) => change(() => room = v)),
+          action: TextButton.icon(
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              minimumSize: const Size(0, 24),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              foregroundColor: forest,
+            ),
+            onPressed: () => run(true),
+            icon: const Icon(Icons.refresh, size: 16),
+            label: Text(rooms.isEmpty ? '加载群聊' : '刷新群聊'),
+          ),
+        ),
+        label(
+          '统计时间范围',
+          Wrap(
+            spacing: 10,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              SizedBox(
+                width: 118,
+                child: dropdown(
+                  custom == null ? year : null,
+                  '自定义',
+                  {for (int i = DateTime.now().year; i >= 2011; i--) i: '$i 年'},
+                  (v) => change(() {
+                    year = v!;
+                    custom = null;
+                  }),
+                ),
+              ),
+              caption('或'),
+              action(
+                Icons.date_range_outlined,
+                '自定义日期',
+                pickDates,
+                tint: custom != null,
+              ),
+              if (custom != null) caption(period),
+            ],
+          ),
+          action: const SizedBox(height: 20),
+        ),
+        left: 45,
+        right: 55,
+      ),
+    );
+  }
+
+  Widget input(TextEditingController field, String hint) => TextField(
+    controller: field,
+    maxLines: null,
+    style: style(14),
+    onChanged: (_) => change(() {}),
+    decoration: InputDecoration(hintText: hint),
+  );
+  Widget choice(
+    String name,
+    bool checked,
+    VoidCallback onTap, {
+    Color? swatch,
+  }) => Semantics(
+    selected: checked,
+    button: true,
+    child: Material(
+      color: checked ? mint : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8),
+        side: BorderSide(color: checked ? green : line),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 40, minWidth: 72),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (swatch != null) ...[
+                Container(
+                  width: 14,
+                  height: 14,
+                  decoration: BoxDecoration(
+                    color: swatch,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: const Color(0xffb9ccc4)),
                   ),
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  subtitle.text.trim().isEmpty
-                      ? defaultSub
-                      : subtitle.text.trim(),
-                ),
+                const SizedBox(width: 6),
+              ],
+              Text(
+                name,
+                style: style(14, bold: checked, color: checked ? forest : ink),
+              ),
+              if (checked) ...[
+                const SizedBox(width: 4),
+                const Icon(Icons.check, size: 16, color: forest),
+              ],
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+  Widget appearance() => box(
+    Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        pair(
+          label('报告标题', input(title, titleHint)),
+          label('副标题', input(subtitle, subtitleHint)),
+        ),
+        const SizedBox(height: 16),
+        pair(
+          label(
+            '封面模板',
+            LayoutBuilder(
+              builder: (context, c) => Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final v in CoverStyle.values)
+                    SizedBox(
+                      width: min(104.0, (c.maxWidth - 16) / 3),
+                      child: Semantics(
+                        selected: v == cover,
+                        button: true,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(10),
+                          onTap: () => change(() => cover = v),
+                          child: Column(
+                            children: [
+                              AnimatedContainer(
+                                duration: motion(120),
+                                height: 56,
+                                padding: const EdgeInsets.all(2),
+                                decoration: BoxDecoration(
+                                  border: Border.all(
+                                    color: v == cover ? green : line,
+                                    width: 2,
+                                  ),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    sample(v, true),
+                                    if (v == cover)
+                                      const Positioned(
+                                        right: 0,
+                                        bottom: 0,
+                                        child: CircleAvatar(
+                                          radius: 9,
+                                          backgroundColor: green,
+                                          child: Icon(
+                                            Icons.check,
+                                            color: Colors.white,
+                                            size: 14,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                ['经典', '居中', '色带'][v.index],
+                                style: style(
+                                  13,
+                                  color: v == cover ? forest : muted,
+                                  bold: v == cover,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          label(
+            '报告主题',
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final v in ReportTheme.values)
+                  choice(
+                    ['浅色', '深色', '海蓝'][v.index],
+                    v == theme,
+                    () => change(() => theme = v),
+                    swatch: const [
+                      Color(0xfff9f8f3),
+                      Color(0xff152f3d),
+                      Color(0xff5eb8e7),
+                    ][v.index],
+                  ),
               ],
             ),
           ),
+          at: 600,
         ),
-        const SizedBox(height: 16),
-        Text(
-          items.isEmpty ? '请至少启用一个模块' : '拖动右侧手柄调整章节顺序',
-          style: TextStyle(
-            color: items.isEmpty ? Colors.deepOrange : Colors.black54,
+      ],
+    ),
+  );
+
+  Duration motion(int ms) => MediaQuery.disableAnimationsOf(context)
+      ? Duration.zero
+      : Duration(milliseconds: ms);
+  Widget sample(CoverStyle v, bool mini) {
+    final centered = v == CoverStyle.centered, stripe = v == CoverStyle.stripe;
+    final paper = const [
+      Color(0xfff9f8f3),
+      Color(0xff101e27),
+      Color(0xffeff8ff),
+    ][theme.index];
+    final accent = const [
+      Color(0xff078555),
+      Color(0xff58eca1),
+      Color(0xff075f9a),
+    ][theme.index];
+    final text = stripe
+        ? paper
+        : const [ink, Color(0xffeffbf4), Color(0xff102f50)][theme.index];
+    final align = centered ? TextAlign.center : TextAlign.left;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(mini ? 6 : 12),
+      child: CustomPaint(
+        painter: _Landscape(paper, accent, v),
+        child: LayoutBuilder(
+          builder: (_, b) => Container(
+            constraints: BoxConstraints(minHeight: b.maxWidth * 9 / 16),
+            alignment: centered ? Alignment.topCenter : Alignment.centerLeft,
+            padding: EdgeInsets.fromLTRB(
+              mini ? 7 : 14,
+              mini ? 8 : 14,
+              mini ? 7 : 14,
+              mini ? 10 : 36,
+            ),
+            child: FractionallySizedBox(
+              widthFactor: centered ? 0.93 : .68,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: centered
+                    ? CrossAxisAlignment.center
+                    : CrossAxisAlignment.start,
+                children: mini
+                    ? [
+                        for (final w in [.42, .84, .64])
+                          FractionallySizedBox(
+                            widthFactor: w,
+                            child: Container(
+                              height: 3,
+                              margin: const EdgeInsets.only(bottom: 3),
+                              color: text.withValues(
+                                alpha: w == .84 ? 0.9 : .48,
+                              ),
+                            ),
+                          ),
+                      ]
+                    : [
+                        Text(
+                          '$displayGroup · ${wholeYear ? start.year : period}',
+                          textAlign: align,
+                          style: style(
+                            12,
+                            color: stripe ? text : accent,
+                            bold: true,
+                          ),
+                        ),
+                        const SizedBox(height: 7),
+                        Text(
+                          title.text.trim().isEmpty
+                              ? titleHint
+                              : title.text.trim(),
+                          textAlign: align,
+                          style: style(18, color: text, bold: true),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          subtitle.text.trim().isEmpty
+                              ? subtitleHint
+                              : subtitle.text.trim(),
+                          textAlign: align,
+                          style: style(13, color: text),
+                        ),
+                      ],
+              ),
+            ),
           ),
         ),
-        ReorderableListView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          buildDefaultDragHandles: false,
-          itemCount: items.length,
-          onReorderItem: (from, to) => change(() {
-            items.insert(to, items.removeAt(from));
-            selected
-              ..clear()
-              ..addAll(items);
-          }),
-          itemBuilder: (_, i) => Material(
-            key: ValueKey(items[i]),
-            color: Colors.white,
-            child: ListTile(
-              dense: true,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-              leading: Text(
-                '${i + 1}',
-                style: const TextStyle(
-                  color: green,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              title: Text(labels[items[i].index]),
-              trailing: ReorderableDragStartListener(
+      ),
+    );
+  }
+
+  String summary(YearModule m) => switch (m) {
+    YearModule.total => showTypes ? '类型分布开' : '类型分布关',
+    YearModule.trend => '按${units[trend.index]}',
+    YearModule.calendar => '按${units[heat.index]}',
+    YearModule.ranking => invalid(limit, 1000) ? '待填写' : 'Top ${limit.text}',
+    YearModule.keywords =>
+      invalid(wordLimit, 200)
+          ? '待填写'
+          : '${wordLimit.text} 个 · 排除 ${exclusions.text.split(RegExp(r'[,，、\s]+')).where((s) => s.isNotEmpty).toSet().length} 词',
+  };
+  void move(int from, int to) {
+    if (from < 0 || from >= selected.length || to < 0 || locked) return;
+    final items = selected.toList();
+    to = min(to, items.length - 1);
+    if (from == to) return;
+    change(() {
+      items.insert(to, items.removeAt(from));
+      selected
+        ..clear()
+        ..addAll(items);
+    });
+  }
+
+  Widget handle(int i, bool preview) {
+    final enabled = i < selected.length;
+    return Tooltip(
+      message: enabled ? '拖动排序 · ↑ ↓ 移动' : '启用后可排序',
+      child: CallbackShortcuts(
+        bindings: {
+          if (enabled && i > 0)
+            const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
+                move(i, i - 1),
+          if (enabled && i < selected.length - 1)
+            const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
+                move(i, i + 1),
+        },
+        child: Focus(
+          canRequestFocus: enabled,
+          child: Builder(
+            builder: (ctx) => Semantics(
+              label: '调整章节顺序',
+              onIncrease: enabled && i < selected.length - 1
+                  ? () => move(i, i + 1)
+                  : null,
+              onDecrease: enabled && i > 0 ? () => move(i, i - 1) : null,
+              child: ReorderableDragStartListener(
                 index: i,
-                child: const MouseRegion(
-                  cursor: SystemMouseCursors.grab,
-                  child: Icon(Icons.drag_indicator),
+                enabled: enabled,
+                child: MouseRegion(
+                  cursor: enabled
+                      ? SystemMouseCursors.grab
+                      : SystemMouseCursors.basic,
+                  child: Container(
+                    width: 32,
+                    height: 36,
+                    color: Focus.of(ctx).hasFocus ? mint : null,
+                    child: Icon(
+                      preview
+                          ? Icons.drag_indicator
+                          : Icons.drag_indicator_rounded,
+                      size: 20,
+                      color: enabled ? muted : line,
+                    ),
+                  ),
                 ),
               ),
             ),
           ),
         ),
-        const Divider(),
-        const Text('结尾页'),
+      ),
+    );
+  }
+
+  Widget chapters(bool preview) {
+    final items = [
+      ...selected,
+      if (!preview) ...YearModule.values.where((m) => !selected.contains(m)),
+    ];
+    // Recreate both shrink-wrapped lists together after a reorder so that
+    // neither sliver retains a dragged row from the previous sequence.
+    return ReorderableListView.builder(
+      key: ValueKey((preview, selected.map((item) => item.name).join(','))),
+      shrinkWrap: true,
+      primary: false,
+      physics: const NeverScrollableScrollPhysics(),
+      buildDefaultDragHandles: false,
+      itemCount: items.length,
+      onReorderItem: move,
+      proxyDecorator: (_, index, animation) => Material(
+        elevation: 4,
+        shadowColor: green.withValues(alpha: .28),
+        borderRadius: BorderRadius.circular(12),
+        clipBehavior: Clip.antiAlias,
+        color: const Color(0xfff3faf6),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Row(
+            children: [
+              const Icon(Icons.drag_indicator, color: green),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  labels[items[index].index],
+                  style: style(14, bold: true),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      itemBuilder: (_, i) {
+        final m = items[i],
+            enabled = selected.contains(m),
+            open = expanded == m && enabled;
+        return Material(
+          key: ValueKey(m),
+          color: open ? const Color(0xfff3faf6) : Colors.white,
+          child: preview
+              ? Container(
+                  constraints: BoxConstraints(
+                    minHeight: MediaQuery.sizeOf(context).height < 780
+                        ? 37
+                        : 44,
+                  ),
+                  child: Row(
+                    children: [
+                      badge('${i + 1}', size: 24),
+                      const SizedBox(width: 12),
+                      Expanded(child: Text(labels[m.index], style: style(14))),
+                      handle(i, true),
+                    ],
+                  ),
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (i != 0) const Divider(height: 1, color: line),
+                    Row(
+                      children: [
+                        handle(i, false),
+                        Checkbox(
+                          value: enabled,
+                          activeColor: green,
+                          visualDensity: VisualDensity.compact,
+                          onChanged: (v) => change(() {
+                            if (v!) {
+                              selected.add(m);
+                            } else {
+                              selected.remove(m);
+                              if (open) expanded = null;
+                            }
+                          }),
+                        ),
+                        Expanded(
+                          child: InkWell(
+                            onTap: enabled
+                                ? () =>
+                                      setState(() => expanded = open ? null : m)
+                                : null,
+                            child: LayoutBuilder(
+                              builder: (context, c) {
+                                final w =
+                                    c.maxWidth /
+                                    MediaQuery.textScalerOf(context).scale(1);
+                                final name = Text(
+                                  labels[m.index],
+                                  style: style(
+                                    15,
+                                    color: enabled ? ink : muted,
+                                    bold: true,
+                                  ),
+                                );
+                                final detail = Text(
+                                  enabled ? summary(m) : '未启用',
+                                  style: style(
+                                    13,
+                                    color: enabled ? forest : muted,
+                                  ),
+                                );
+                                return Container(
+                                  constraints: BoxConstraints(
+                                    minHeight: w < 414 ? 70 : 56,
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      if (w > 290) ...[
+                                        Icon(
+                                          icons[m.index],
+                                          size: 20,
+                                          color: enabled ? green : muted,
+                                        ),
+                                        const SizedBox(width: 10),
+                                      ],
+                                      if (w < 414)
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [name, detail],
+                                          ),
+                                        )
+                                      else ...[
+                                        SizedBox(width: 132, child: name),
+                                        Expanded(
+                                          child: w > 555
+                                              ? caption(descriptions[m.index])
+                                              : const SizedBox(),
+                                        ),
+                                        detail,
+                                      ],
+                                      const SizedBox(width: 8),
+                                      AnimatedRotation(
+                                        turns: open ? 0.5 : 0,
+                                        duration: motion(160),
+                                        child: Icon(
+                                          Icons.expand_more,
+                                          color: enabled ? muted : line,
+                                          size: 20,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    AnimatedSize(
+                      duration: motion(160),
+                      alignment: Alignment.topCenter,
+                      child: open
+                          ? Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 2, 16, 16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  caption(descriptions[m.index]),
+                                  const SizedBox(height: 10),
+                                  options(m),
+                                ],
+                              ),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                ),
+        );
+      },
+    );
+  }
+
+  Widget number(TextEditingController field, String text) {
+    final high = field == limit ? 1000 : 200;
+    return SizedBox(
+      width: 186,
+      child: TextField(
+        controller: field,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        onChanged: (_) => change(() {}),
+        decoration: InputDecoration(
+          labelText: text,
+          errorText: invalid(field, high) ? '请输入 1–$high' : null,
+          helperText: '范围 1–$high',
+        ),
+      ),
+    );
+  }
+
+  Widget options(YearModule m) {
+    if (m == YearModule.total) {
+      return FilterChip(
+        label: const Text('消息类型分布'),
+        selected: showTypes,
+        onSelected: (v) => change(() => showTypes = v),
+      );
+    }
+    if (m == YearModule.ranking) return number(limit, '成员 Top N');
+    if (m == YearModule.keywords) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          number(wordLimit, '关键词数量'),
+          const SizedBox(height: 14),
+          TextField(
+            controller: exclusions,
+            minLines: 2,
+            maxLines: null,
+            onChanged: (_) => change(() {}),
+            decoration: const InputDecoration(
+              labelText: '排除词',
+              hintText: '用逗号、顿号或空格分隔',
+            ),
+          ),
+        ],
+      );
+    }
+    final isTrend = m == YearModule.trend;
+    final choices = isTrend
+        ? [Bucket.month, Bucket.week, Bucket.day, Bucket.hour]
+        : [Bucket.day, Bucket.month, Bucket.week, Bucket.weekday];
+    return Wrap(
+      spacing: 8,
+      runSpacing: 6,
+      children: [
+        for (final b in choices)
+          choice(
+            units[b.index],
+            (isTrend ? trend : heat) == b,
+            () => change(() {
+              if (isTrend) {
+                trend = b;
+              } else {
+                heat = b;
+              }
+            }),
+          ),
       ],
+    );
+  }
+
+  Widget controls({bool narrow = false}) {
+    final export = FilledButton.icon(
+      style: FilledButton.styleFrom(
+        visualDensity: VisualDensity.standard,
+        backgroundColor: forest,
+        foregroundColor: Colors.white,
+        disabledBackgroundColor: const Color(0xffe9efeb),
+        disabledForegroundColor: const Color(0xff64736b),
+        minimumSize: const Size(0, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+      onPressed: blocked == null && !locked ? () => exportReport() : null,
+      icon: const Icon(Icons.file_download_outlined, size: 20),
+      label: Text(
+        lastFile == null ? '生成 HTML 报告' : '另存为新报告',
+        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (!narrow) ...[
+          const Divider(color: line, height: 16),
+          caption('报告包含群名、成员昵称及所选统计，分享前请核对。'),
+        ],
+        if (narrow) caption('报告包含群名、成员昵称及所选统计，分享前请核对。'),
+        if (busy) const LinearProgressIndicator(),
+        if (notice != null)
+          SelectableText(
+            notice!,
+            style: style(
+              13,
+              color: busy || notice!.startsWith('已') ? forest : danger,
+            ),
+          ),
+        if (problem != null)
+          Text(
+            selected.isEmpty ? '请勾选需要生成的章节' : '请检查统计参数',
+            style: style(13, color: danger),
+          ),
+        if (blocked != null && notice == null && problem == null)
+          caption(blocked!),
+        const SizedBox(height: 8),
+        if (narrow)
+          Wrap(
+            spacing: 10,
+            runSpacing: 6,
+            children: [
+              action(
+                Icons.visibility_outlined,
+                '查看结构',
+                () => setState(() => inspecting = true),
+              ),
+              export,
+            ],
+          )
+        else
+          export,
+        if (lastFile != null)
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              TextButton(
+                onPressed: () => openFile(lastFile!),
+                child: const Text('打开报告'),
+              ),
+              PopupMenuButton<String>(
+                tooltip: '文件操作',
+                onSelected: (v) {
+                  if (v == 'update') {
+                    exportReport(update: true);
+                  } else {
+                    openFile(v);
+                  }
+                },
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: 'update',
+                    enabled: blocked == null,
+                    child: const Text('重新统计并覆盖'),
+                  ),
+                  const PopupMenuDivider(),
+                  const PopupMenuItem(enabled: false, child: Text('本次导出记录')),
+                  for (final f in history)
+                    PopupMenuItem(value: f, child: Text(f)),
+                ],
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+
+  Widget preview(bool narrow) {
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            const Icon(Icons.visibility_outlined, color: green, size: 21),
+            const SizedBox(width: 8),
+            Expanded(child: Text('报告结构预览', style: style(20, bold: true))),
+            if (narrow)
+              IconButton(
+                tooltip: '关闭预览',
+                onPressed: () => setState(() => inspecting = false),
+                icon: const Icon(Icons.close),
+              ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        sample(cover, false),
+        const SizedBox(height: 6),
+        if (selected.isEmpty) caption('至少选择一个章节') else chapters(true),
+        const SizedBox(height: 4),
+        Row(
+          children: [
+            const Icon(Icons.flag_outlined, size: 19, color: muted),
+            const SizedBox(width: 14),
+            caption('结尾页'),
+          ],
+        ),
+      ],
+    );
+    return box(
+      LayoutBuilder(
+        builder: (context, c) {
+          final scrollAll =
+              c.maxHeight < 455 ||
+              (notice?.length ?? 0) > 100 ||
+              MediaQuery.textScalerOf(context).scale(1) > 1.2;
+          return Column(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  key: const PageStorageKey('year-preview'),
+                  controller: previewScroll,
+                  child: Column(children: [content, if (scrollAll) controls()]),
+                ),
+              ),
+              if (!scrollAll) controls(),
+            ],
+          );
+        },
+      ),
     );
   }
 
   @override
   void dispose() {
+    editorScroll.dispose();
+    previewScroll.dispose();
     title.dispose();
     subtitle.dispose();
     exclusions.dispose();
@@ -612,69 +1518,6 @@ class _GroupYearPageState extends State<GroupYearPage> {
       notice = '读取失败，请检查备份是否完整、可读，并重新加载群聊。';
     } finally {
       if (mounted) setState(() => busy = false);
-    }
-  }
-
-  Widget number(TextEditingController field, String label) => SizedBox(
-    width: 112,
-    child: TextField(
-      controller: field,
-      onChanged: (_) => change(() {}),
-      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-      decoration: InputDecoration(isDense: true, labelText: label),
-    ),
-  );
-  Widget options(YearModule m) {
-    switch (m) {
-      case YearModule.total:
-        return FilterChip(
-          label: const Text('消息类型分布'),
-          selected: showTypes,
-          onSelected: (v) => change(() => showTypes = v),
-        );
-      case YearModule.ranking:
-        return number(limit, '成员 Top N');
-      case YearModule.keywords:
-        return Wrap(
-          spacing: 12,
-          runSpacing: 10,
-          children: [
-            number(wordLimit, '关键词数量'),
-            SizedBox(
-              width: 205,
-              child: TextField(
-                controller: exclusions,
-                onChanged: (_) => change(() {}),
-                decoration: const InputDecoration(
-                  isDense: true,
-                  labelText: '排除词 · 逗号或空格分隔',
-                ),
-              ),
-            ),
-          ],
-        );
-      default:
-        final isTrend = m == YearModule.trend;
-        final choices = isTrend
-            ? [Bucket.month, Bucket.week, Bucket.day, Bucket.hour]
-            : [Bucket.day, Bucket.month, Bucket.week, Bucket.weekday];
-        return Wrap(
-          spacing: 6,
-          children: [
-            for (final b in choices)
-              ChoiceChip(
-                label: Text(units[b.index]),
-                selected: (isTrend ? trend : heat) == b,
-                onSelected: (_) => change(() {
-                  if (isTrend) {
-                    trend = b;
-                  } else {
-                    heat = b;
-                  }
-                }),
-              ),
-          ],
-        );
     }
   }
 
@@ -864,237 +1707,299 @@ class _GroupYearPageState extends State<GroupYearPage> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
+  Widget editor() {
     final data = report;
-    final editor = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Wrap(
-          spacing: 14,
-          runSpacing: 12,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            OutlinedButton.icon(
-              onPressed: () => run(true),
-              icon: const Icon(Icons.refresh),
-              label: const Text('加载群聊'),
-            ),
-            SizedBox(
-              width: 182,
-              child: DropdownButton<String>(
-                isExpanded: true,
-                hint: const Text('选择微信备份中的群聊'),
-                value: room,
-                items: [
-                  for (final e in rooms.entries)
-                    DropdownMenuItem(
-                      value: e.key,
-                      child: Text(
-                        rooms.values.where((v) => v == e.value).length > 1
-                            ? '${e.value} · ${e.key}'
-                            : e.value,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+        section(1, '基础设置', '选择群聊和统计时间范围', basics()),
+        section(2, '报告外观', '设置标题、封面与主题', appearance()),
+        section(3, '统计内容', '勾选章节，拖动排序，点击行编辑参数', box(chapters(false), pad: 8)),
+        if (problem != null)
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(problem!, style: style(14, color: danger)),
+              for (final m in [YearModule.ranking, YearModule.keywords])
+                if (m == YearModule.ranking
+                    ? invalid(limit, 1000)
+                    : invalid(wordLimit, 200))
+                  TextButton(
+                    onPressed: () => change(() {
+                      if (m == YearModule.ranking) {
+                        limit.text = '10';
+                      } else {
+                        wordLimit.text = '30';
+                      }
+                    }),
+                    child: Text(
+                      m == YearModule.ranking ? '恢复 Top 10' : '恢复 30 个词',
                     ),
-                ],
-                onChanged: (v) => change(() => room = v),
-              ),
-            ),
-            DropdownButton<int>(
-              value: custom == null ? year : null,
-              hint: const Text('自定义'),
-              items: [
-                for (int i = DateTime.now().year; i >= 2011; i--)
-                  DropdownMenuItem(value: i, child: Text('$i 年')),
-              ],
-              onChanged: (v) => change(() {
-                year = v!;
-                custom = null;
-              }),
-            ),
-            OutlinedButton.icon(
-              onPressed: pickDates,
-              icon: const Icon(Icons.date_range),
-              label: Text(custom == null ? '自定义日期' : period),
-            ),
-            ElevatedButton.icon(
-              onPressed: selected.isEmpty || room == null
-                  ? null
-                  : () => run(false),
-              icon: const Icon(Icons.play_arrow),
-              label: const Text('统计预览'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        appearance(),
+                  ),
+            ],
+          ),
         Wrap(
           spacing: 10,
-          runSpacing: 6,
-          crossAxisAlignment: WrapCrossAlignment.center,
+          runSpacing: 8,
           children: [
-            FilledButton.icon(
-              onPressed: room == null || selected.isEmpty
-                  ? null
-                  : () => exportReport(),
-              icon: const Icon(Icons.save_alt),
-              label: Text(lastFile == null ? '生成 HTML 报告' : '另存为新报告'),
+            action(
+              Icons.query_stats,
+              '统计预览',
+              blocked == null ? () => run(false) : null,
+              tint: true,
             ),
-            TextButton(
-              onPressed: room == null ? null : () => run(false, refresh: true),
-              child: const Text('刷新统计'),
+            action(
+              Icons.refresh,
+              '刷新统计',
+              blocked == null ? () => run(false, refresh: true) : null,
             ),
-            if (lastFile != null) ...[
-              OutlinedButton(
-                onPressed: () => openFile(lastFile!),
-                child: const Text('打开报告'),
-              ),
-              TextButton(
-                onPressed: room == null
-                    ? null
-                    : () => exportReport(update: true),
-                child: const Text('重新统计并覆盖'),
-              ),
-            ],
-            if (history.isNotEmpty)
-              PopupMenuButton<String>(
-                onSelected: openFile,
-                itemBuilder: (_) => [
-                  for (final f in history)
-                    PopupMenuItem(value: f, child: Text(f)),
-                ],
-                child: const Text('本次导出记录'),
-              ),
           ],
         ),
-        const Text(
-          '仅使用已连接的本地备份。报告包含群名、成员昵称及所选统计，分享前请核对。',
-          style: TextStyle(fontSize: 12),
-        ),
-        if (busy) const LinearProgressIndicator(),
-        if (notice != null)
-          SelectableText(
-            notice!,
-            style: TextStyle(
-              color: busy || notice!.startsWith('已')
-                  ? green
-                  : Colors.deepOrange,
-            ),
-          ),
+        const SizedBox(height: 14),
         if (data != null)
           Text(
             '${data.total == 0 ? '区间无普通消息' : '普通消息 ${data.total} 条'} · 通知 ${data.notifications} 条 · 已去重 ${data.duplicates} 条',
           ),
-        for (final m in YearModule.values)
-          Card(
-            margin: const EdgeInsets.only(top: 10),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Wrap(
-                    spacing: 16,
-                    runSpacing: 10,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      SizedBox(
-                        width: 220,
-                        child: Row(
-                          children: [
-                            Checkbox(
-                              value: selected.contains(m),
-                              onChanged: (v) => change(() {
-                                if (v!) {
-                                  selected.add(m);
-                                } else {
-                                  selected.remove(m);
-                                }
-                              }),
-                            ),
-                            Icon(icons[m.index], color: green),
-                            const SizedBox(width: 10),
-                            Text(
-                              labels[m.index],
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 15,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (selected.contains(m)) options(m),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-
         if (data != null && document != null) ...[
           const Divider(height: 36),
-          Text(
-            document!['title'],
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
+          Text(document!['title'], style: style(20, bold: true)),
           Text(document!['subtitle']),
           for (final section in document!['sections']) ...[
             const SizedBox(height: 16),
             Text(
               labels[YearModule.values.byName(section['id']).index],
-              style: Theme.of(context).textTheme.titleMedium,
+              style: style(16, bold: true),
             ),
             output(data, YearModule.values.byName(section['id'])),
           ],
         ],
+        const SizedBox(height: 24),
       ],
     );
-    return IgnorePointer(
-      ignoring: busy || writing,
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            toolbar(),
-            const SizedBox(height: 12),
-            Expanded(
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    OutlineInputBorder border(Color c, [double w = 1]) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(8),
+      borderSide: BorderSide(color: c, width: w),
+    );
+    final local = Theme.of(context).copyWith(
+      hoverColor: const Color(0xffeff8f2),
+      splashColor: mint,
+      highlightColor: const Color(0xffd4eedf),
+      inputDecorationTheme: InputDecorationThemeData(
+        isDense: true,
+        constraints: const BoxConstraints(minHeight: 40),
+        filled: true,
+        fillColor: Colors.white,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 11,
+        ),
+        enabledBorder: border(const Color(0xffa5b8ae)),
+        focusedBorder: border(green, 2),
+        errorBorder: border(danger),
+        focusedErrorBorder: border(danger, 2),
+        hintStyle: style(14, color: muted),
+      ),
+    );
+    return Theme(
+      data: local,
+      child: Material(
+        color: const Color(0xfff5f9f6),
+        child: DefaultTextStyle(
+          style: style(14),
+          child: IgnorePointer(
+            ignoring: locked,
+            child: ExcludeFocus(
+              excluding: locked,
               child: LayoutBuilder(
-                builder: (context, box) {
-                  final panel = Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: preview(),
+                builder: (context, c) {
+                  final wide = c.maxWidth >= 1280, narrow = c.maxWidth < 1000;
+                  final pad = wide
+                      ? 32.0
+                      : narrow
+                      ? 12.0
+                      : 20.0;
+                  final width = min(c.maxWidth - 2 * pad, 1560.0);
+                  final side = (width * .30).clamp(
+                    wide ? 360.0 : 288.0,
+                    wide ? 400.0 : 360.0,
                   );
-                  if (box.maxWidth < 840) {
-                    return SingleChildScrollView(
-                      child: Column(
-                        children: [editor, const SizedBox(height: 16), panel],
-                      ),
-                    );
-                  }
-                  return Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  final show = narrow && inspecting;
+                  final short =
+                      c.maxHeight < 630 ||
+                      MediaQuery.textScalerOf(context).scale(1) > 1.35;
+                  final head = Padding(
+                    padding: const EdgeInsets.only(bottom: 18),
+                    child: SizedBox(width: double.infinity, child: toolbar()),
+                  );
+                  final body = Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Expanded(child: SingleChildScrollView(child: editor)),
-                      const SizedBox(width: 16),
-                      SizedBox(
-                        width: 260,
-                        child: SingleChildScrollView(child: panel),
+                      Expanded(
+                        child: SingleChildScrollView(
+                          key: const PageStorageKey('year-editor'),
+                          controller: editorScroll,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (short) head,
+                              editor(),
+                              if (narrow && (short || notice != null))
+                                controls(narrow: true),
+                            ],
+                          ),
+                        ),
                       ),
+                      if (narrow && !short && notice == null)
+                        controls(narrow: true),
                     ],
+                  );
+                  return Align(
+                    alignment: Alignment.topCenter,
+                    child: Container(
+                      width: width,
+                      padding: EdgeInsets.symmetric(vertical: wide ? 22 : 14),
+                      child: Column(
+                        children: [
+                          if (!short && !show) head,
+                          Expanded(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(
+                                  child: show
+                                      ? CallbackShortcuts(
+                                          bindings: {
+                                            const SingleActivator(
+                                              LogicalKeyboardKey.escape,
+                                            ): () => setState(
+                                              () => inspecting = false,
+                                            ),
+                                          },
+                                          child: Focus(
+                                            autofocus: true,
+                                            child: preview(true),
+                                          ),
+                                        )
+                                      : body,
+                                ),
+                                if (!narrow) ...[
+                                  SizedBox(width: wide ? 24 : 16),
+                                  SizedBox(width: side, child: preview(false)),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   );
                 },
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
   }
+}
+
+class _Landscape extends CustomPainter {
+  final Color paper, accent;
+  final CoverStyle cover;
+  _Landscape(this.paper, this.accent, this.cover);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final p = Paint();
+    canvas.drawRect(
+      Offset.zero & size,
+      p
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [paper, Color.lerp(paper, accent, .18)!],
+        ).createShader(Offset.zero & size),
+    );
+    p.shader = null;
+    canvas.save();
+    canvas.scale(w / 300, h / 170);
+    canvas.drawCircle(
+      const Offset(251, 107),
+      21,
+      p..color = const Color(0xffffd47c),
+    );
+    for (final i in [0, 1, 2]) {
+      final y = 110 + i * 17.0;
+      canvas.drawPath(
+        Path()
+          ..moveTo(0, y + 18)
+          ..quadraticBezierTo(58, y - 14, 137, y + 14)
+          ..cubicTo(207, y + 38, 240, y - 38, 300, y - 12)
+          ..lineTo(300, 170)
+          ..lineTo(0, 170)
+          ..close(),
+        p..color = Color.lerp(paper, accent, [.21, .43, .75][i])!,
+      );
+    }
+    canvas.drawPath(
+      Path()
+        ..moveTo(215, 170)
+        ..quadraticBezierTo(260, 149, 232, 140)
+        ..quadraticBezierTo(207, 131, 250, 119)
+        ..quadraticBezierTo(217, 131, 240, 140)
+        ..quadraticBezierTo(272, 154, 244, 170)
+        ..close(),
+      p..color = const Color(0xfffff6d6),
+    );
+    if (cover == CoverStyle.stripe) {
+      canvas.drawPath(
+        Path()
+          ..lineTo(168, 0)
+          ..quadraticBezierTo(275, 76, 175, 143)
+          ..lineTo(0, 143)
+          ..close(),
+        p..color = accent,
+      );
+    }
+    canvas.translate(
+      cover == CoverStyle.centered ? 234 : 211,
+      cover == CoverStyle.centered ? 108 : 31,
+    );
+    if (cover == CoverStyle.centered) canvas.scale(.7);
+    canvas.drawPath(
+      Path()
+        ..moveTo(0, 15)
+        ..lineTo(73, 0)
+        ..lineTo(30, 44)
+        ..lineTo(26, 23)
+        ..close(),
+      p..color = accent,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(24, 23)
+        ..lineTo(73, 0)
+        ..lineTo(34, 30)
+        ..lineTo(30, 44)
+        ..close(),
+      p..color = paper,
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(34, 30)
+        ..lineTo(73, 0)
+        ..lineTo(54, 45)
+        ..close(),
+      p..color = Color.lerp(accent, Colors.white, .28)!,
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_Landscape old) =>
+      old.paper != paper || old.accent != accent || old.cover != cover;
 }
