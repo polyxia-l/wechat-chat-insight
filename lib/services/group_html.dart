@@ -7,6 +7,7 @@ import 'database_service.dart';
 import 'group_year.dart';
 import 'logger_service.dart';
 import 'report_config.dart';
+import 'report_file.dart';
 
 String dateKey(DateTime d) => d.toIso8601String().substring(0, 10);
 
@@ -209,16 +210,11 @@ class GroupHtml {
       throw const FormatException('请选择 HTML 文件');
     }
     final target = File(path);
-    if (!overwrite) {
-      await target.create(exclusive: true);
-      await target.writeAsString(html, flush: true);
-      return;
-    }
     final tmp = await target.parent.createTemp('.report-');
     try {
       final next = File('${tmp.path}/report.html');
       await next.writeAsString(html, flush: true);
-      await next.rename(path);
+      await publishReport(next, path, overwrite);
     } finally {
       await tmp.delete(recursive: true);
     }

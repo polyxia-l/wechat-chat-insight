@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/group_html.dart';
+import '../services/report_history.dart';
+import 'report_library.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -56,7 +58,49 @@ class _GroupYearPageState extends State<GroupYearPage> {
   DateTimeRange? custom;
   DateTime get start => custom?.start ?? DateTime(year);
   DateTime get end => custom?.end ?? DateTime(year, 12, 31);
-  final history = <String>[];
+  ReportRecord? recent;
+  Future<void> reports({bool latest = false}) async {
+    if (locked) return;
+    try {
+      final list = await ReportHistory.load();
+      if (!mounted) return;
+      final item = await showDialog<ReportRecord>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) =>
+            ReportLibrary(history: list, initial: latest ? recent : null),
+      );
+      if (!mounted) return;
+      if (!list.entries.any((e) => e.path == lastFile)) {
+        setState(() {
+          lastFile = null;
+          recent = null;
+        });
+      }
+      if (item == null) return;
+      final id = item.resolve(source, rooms.keys);
+      if (widget.database.dbPath != source || !widget.database.isConnected) {
+        throw StateError('请连接原备份并重新加载群聊。');
+      }
+      final from = DateTime.parse(item.start), to = DateTime.parse(item.end);
+      apply(null, original: item.config);
+      edited = true;
+      room = id;
+      year = from.year;
+      custom =
+          from == DateTime(year) &&
+              to == DateTime(year, 12, 31) &&
+              year <= DateTime.now().year
+          ? null
+          : DateTimeRange(start: from, end: to);
+      lastFile = null;
+      recent = null;
+      await exportReport(recompute: true);
+    } catch (e) {
+      if (mounted) setState(() => notice = reportError(e));
+    }
+  }
+
   String? lastFile;
   String get period =>
       custom == null ? '$year' : '${dateKey(start)} — ${dateKey(end)}';
@@ -89,19 +133,25 @@ class _GroupYearPageState extends State<GroupYearPage> {
 
   Future<void> openFile(String path) async {
     try {
+      if (path == recent?.path) {
+        await readSnapshot(path, digest: recent?.digest);
+      }
       if (!await File(path).exists() ||
           !await launchUrl(
             Uri.file(path),
             mode: LaunchMode.externalApplication,
           )) {
-        throw StateError('open');
+        throw StateError('无法打开，请检查文件是否存在及默认浏览器设置。');
       }
-    } catch (_) {
-      if (mounted) setState(() => notice = '无法打开，请检查文件是否存在及默认浏览器设置。');
+    } catch (e) {
+      if (mounted) setState(() => notice = reportError(e));
     }
   }
 
-  Future<void> exportReport({bool update = false}) async {
+  Future<void> exportReport({
+    bool update = false,
+    bool recompute = false,
+  }) async {
     if (busy || room == null) return;
     String? path = update ? lastFile : null;
     try {
@@ -140,24 +190,38 @@ class _GroupYearPageState extends State<GroupYearPage> {
         if (yes != true) return;
       }
       if (!mounted) return;
-      await run(false, refresh: update);
+      await run(false, refresh: update || recompute);
       if (!mounted || document == null) return;
       setState(() {
         busy = true;
         notice = '正在写入独立 HTML…';
       });
-      await GroupHtml.save(
-        target,
-        await GroupHtml.build(document!),
-        overwrite: existing,
+      final doc = document!;
+      final config = snapshot();
+      final html = await GroupHtml.build(doc);
+      final record = ReportRecord(
+        path: target,
+        title: doc['title'],
+        group: doc['group'],
+        created: doc['generated_at'],
+        start: dateKey(start),
+        end: dateKey(end),
+        sourceKey: reportHash(source!),
+        roomKey: reportHash(room!),
+        digest: reportHash(html),
+        config: config,
       );
+      await GroupHtml.save(target, html, overwrite: existing);
       lastFile = target;
-      history.remove(target);
-      history.insert(0, target);
-      if (history.length > 10) history.removeLast();
+      recent = record;
       notice = '已保存 · $target';
-    } catch (_) {
-      notice = '报告保存失败，请检查文件权限、文件名、可用空间或另存为。';
+      try {
+        await (await ReportHistory.load()).put(record);
+      } catch (_) {
+        notice = '文件已保存，但未写入历史 · $target';
+      }
+    } catch (e) {
+      notice = reportError(e);
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -207,8 +271,8 @@ class _GroupYearPageState extends State<GroupYearPage> {
     );
   }
 
-  void apply(String? name) {
-    final c = library?.plans[name] ?? ReportConfig();
+  void apply(String? name, {ReportConfig? original}) {
+    final c = original ?? library?.plans[name] ?? ReportConfig();
     change(() {
       active = name;
       selected
@@ -554,6 +618,7 @@ class _GroupYearPageState extends State<GroupYearPage> {
             tint: true,
           ),
           action(Icons.restart_alt, '恢复默认', () => choosePlan(null)),
+          action(Icons.history, '报告与导出', () => reports()),
           if (active != null)
             PopupMenuButton<String>(
               tooltip: '管理方案',
@@ -580,7 +645,7 @@ class _GroupYearPageState extends State<GroupYearPage> {
         spacing: 12,
         runSpacing: 10,
         children: [
-          if (w >= 910)
+          if (w >= 1060)
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [name, const SizedBox(width: 16), intro],
@@ -1351,13 +1416,19 @@ class _GroupYearPageState extends State<GroupYearPage> {
                 onPressed: () => openFile(lastFile!),
                 child: const Text('打开报告'),
               ),
+              TextButton(
+                onPressed: () => reports(latest: true),
+                child: const Text('导出 PDF / PNG'),
+              ),
               PopupMenuButton<String>(
                 tooltip: '文件操作',
                 onSelected: (v) {
                   if (v == 'update') {
                     exportReport(update: true);
                   } else {
-                    openFile(v);
+                    locateReport(lastFile!).catchError((Object e) {
+                      if (mounted) setState(() => notice = reportError(e));
+                    });
                   }
                 },
                 itemBuilder: (_) => [
@@ -1366,10 +1437,7 @@ class _GroupYearPageState extends State<GroupYearPage> {
                     enabled: blocked == null,
                     child: const Text('重新统计并覆盖'),
                   ),
-                  const PopupMenuDivider(),
-                  const PopupMenuItem(enabled: false, child: Text('本次导出记录')),
-                  for (final f in history)
-                    PopupMenuItem(value: f, child: Text(f)),
+                  const PopupMenuItem(value: 'folder', child: Text('打开所在目录')),
                 ],
               ),
             ],
@@ -1414,6 +1482,7 @@ class _GroupYearPageState extends State<GroupYearPage> {
         builder: (context, c) {
           final scrollAll =
               c.maxHeight < 455 ||
+              (lastFile != null && c.maxHeight < 650) ||
               (notice?.length ?? 0) > 100 ||
               MediaQuery.textScalerOf(context).scale(1) > 1.2;
           return Column(

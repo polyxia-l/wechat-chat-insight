@@ -97,6 +97,7 @@ flutter:
 
   assets:
     - assets/group_report.html
+    - prototype/report-web/print.js
     - assets/segmentation/
     - assets/HarmonyOS_SansSC/
     - assets/dll/

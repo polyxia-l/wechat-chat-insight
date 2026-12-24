@@ -58,7 +58,8 @@ void main() {
     await tap(find.text('恢复默认'));
     expect(handles, findsNWidgets(5));
     for (int i = 0; i < 5; i++) {
-      await tap(find.byType(Checkbox).at(i));
+      // Disabled chapters move to the bottom after each tap.
+      await tap(find.byType(Checkbox).first);
     }
     expect(find.text('请至少启用一个模块'), findsOneWidget);
     expect(handles, findsNothing);
