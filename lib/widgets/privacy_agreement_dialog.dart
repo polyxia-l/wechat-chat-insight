@@ -80,7 +80,7 @@ class _PrivacyDialogContentState extends State<_PrivacyDialogContent> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          '使用 EchoTrace 前，请务必仔细阅读以下条款。如您同意，请点击下方“我同意”按钮继续使用本软件。',
+                          '使用忆尘 Dustoria 前，请务必仔细阅读以下条款。如您同意，请点击下方“我同意”按钮继续使用本软件。',
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: colorScheme.onSurfaceVariant,
                           ),
@@ -240,7 +240,7 @@ class _PrivacyDialogContentState extends State<_PrivacyDialogContent> {
     return [
       TextSpan(text: '一、总则\n', style: titleStyle),
       const TextSpan(
-        text: '1. EchoTrace（以下简称“本软件”）是一个基于 GitHub 开源项目的本地数据处理工具，'
+        text: '1. 忆尘 Dustoria（以下简称“本软件”）是一个基于开源项目 EchoTrace 的本地数据处理工具，'
             '仅供技术研究和个人学习使用。\n'
             '2. 用户在下载、安装、使用本软件时，即视为已阅读并完全同意本协议所有条款。\n\n',
       ),

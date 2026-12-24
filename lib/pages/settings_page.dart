@@ -1,3 +1,4 @@
+import '../widgets/dustoria.dart';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:provider/provider.dart';
@@ -907,7 +908,7 @@ class _SettingsPageState extends State<SettingsPage>
   Future<void> _selectDocumentsPath() async {
     try {
       final selectedDirectory = await FilePicker.platform.getDirectoryPath(
-        dialogTitle: '选择文档缓存目录（用于 EchoTrace 缓存）',
+        dialogTitle: '选择文档缓存目录（兼容原 EchoTrace 缓存目录）',
       );
       if (selectedDirectory == null) return;
       setState(() {
@@ -1037,6 +1038,17 @@ class _SettingsPageState extends State<SettingsPage>
                   ),
                 ),
                 const Spacer(),
+                IconButton(
+                  tooltip: '关于忆尘 Dustoria',
+                  icon: const Icon(Icons.info_outline),
+                  onPressed: () => showAboutDialog(
+                    context: context,
+                    applicationName: '忆尘 Dustoria',
+                    applicationIcon: const DustoriaMark(56),
+                    applicationLegalese: '基于 EchoTrace v3.1.0 · MIT License',
+                    children: const [Text('Stories hidden in the dust of time.')],
+                  ),
+                ),
                 // 测试连接按钮
                 OutlinedButton(
                   onPressed: _isLoading ? null : _testConnection,
@@ -1160,14 +1172,14 @@ class _SettingsPageState extends State<SettingsPage>
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide(
-                          color: Colors.grey.shade300,
+                          color: DustoriaColors.muted,
                           width: 1.5,
                         ),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide(
-                          color: Colors.grey.shade300,
+                          color: DustoriaColors.muted,
                           width: 1.5,
                         ),
                       ),
@@ -1230,14 +1242,14 @@ class _SettingsPageState extends State<SettingsPage>
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide(
-                          color: Colors.grey.shade300,
+                          color: DustoriaColors.muted,
                           width: 1.5,
                         ),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide(
-                          color: Colors.grey.shade300,
+                          color: DustoriaColors.muted,
                           width: 1.5,
                         ),
                       ),
@@ -1297,7 +1309,7 @@ class _SettingsPageState extends State<SettingsPage>
             _buildInputSection(
               context,
               title: '文档缓存目录',
-              subtitle: '留空使用默认文档目录（用于 EchoTrace 缓存）',
+              subtitle: '留空使用默认文档目录（兼容原 EchoTrace 缓存目录）',
               child: Column(
                 children: [
                   TextFormField(
@@ -1307,14 +1319,14 @@ class _SettingsPageState extends State<SettingsPage>
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide(
-                          color: Colors.grey.shade300,
+                          color: DustoriaColors.muted,
                           width: 1.5,
                         ),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide(
-                          color: Colors.grey.shade300,
+                          color: DustoriaColors.muted,
                           width: 1.5,
                         ),
                       ),
@@ -1381,14 +1393,14 @@ class _SettingsPageState extends State<SettingsPage>
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide(
-                          color: Colors.grey.shade300,
+                          color: DustoriaColors.muted,
                           width: 1.5,
                         ),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide(
-                          color: Colors.grey.shade300,
+                          color: DustoriaColors.muted,
                           width: 1.5,
                         ),
                       ),
@@ -1515,14 +1527,14 @@ class _SettingsPageState extends State<SettingsPage>
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide(
-                      color: Colors.grey.shade300,
+                      color: DustoriaColors.muted,
                       width: 1.5,
                     ),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide(
-                      color: Colors.grey.shade300,
+                      color: DustoriaColors.muted,
                       width: 1.5,
                     ),
                   ),
@@ -1566,14 +1578,14 @@ class _SettingsPageState extends State<SettingsPage>
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide(
-                      color: Colors.grey.shade300,
+                      color: DustoriaColors.muted,
                       width: 1.5,
                     ),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide(
-                      color: Colors.grey.shade300,
+                      color: DustoriaColors.muted,
                       width: 1.5,
                     ),
                   ),

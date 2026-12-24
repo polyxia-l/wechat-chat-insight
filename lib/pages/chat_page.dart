@@ -1,3 +1,4 @@
+import '../widgets/dustoria.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
@@ -196,7 +197,7 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
       vsync: this,
     );
     _searchAnimationController = AnimationController(
-      duration: const Duration(milliseconds: 300),
+      duration: const Duration(milliseconds: 150),
       vsync: this,
     );
     _searchAnimation = CurvedAnimation(
@@ -908,7 +909,7 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
                                     fontWeight: FontWeight.w600,
                                     color: isAvailable
                                         ? (isSelected
-                                            ? Colors.white
+                                            ? DustoriaColors.surface
                                             : Theme.of(context)
                                                 .colorScheme
                                                 .onSurface)
@@ -925,7 +926,7 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
                               decoration: BoxDecoration(
                                 color: isAvailable
                                     ? (isSelected
-                                        ? Colors.white.withValues(alpha: 0.9)
+                                        ? DustoriaColors.surface.withValues(alpha: 0.9)
                                         : Theme.of(context)
                                             .colorScheme
                                             .primary
@@ -2757,22 +2758,13 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
           children: [
             // 左侧会话列表
             Container(
-              width: 300,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.05),
-                    blurRadius: 4,
-                    offset: const Offset(2, 0),
-                  ),
-                ],
-              ),
+              width:switch(MediaQuery.sizeOf(context).width){>=1600=>336,>=1200=>304,>=1040=>288,>=900=>272,_=>248},
+              decoration:const BoxDecoration(gradient:DustoriaColors.sessions,border:Border(right:BorderSide(color:DustoriaColors.line))),
               child: Column(
                 children: [
                   // 会话列表头部
                   Container(
-                    padding: const EdgeInsets.all(16),
+                    height:MediaQuery.sizeOf(context).height<660?60:74,padding:const EdgeInsets.symmetric(horizontal:16),
                     decoration: BoxDecoration(
                       border: Border(
                         bottom: BorderSide(
@@ -2787,7 +2779,7 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
                         Text(
                           '会话列表',
                           style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.bold),
+                              ?.copyWith(fontWeight: FontWeight.w600,fontSize:17),
                         ),
                         const Spacer(),
                         IconButton(
@@ -2812,11 +2804,11 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
                     axisAlignment: -1.0,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
+                        horizontal: 12,
                         vertical: 8,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.grey.shade50,
+                        color: Colors.transparent,
                         border: Border(
                           bottom: BorderSide(
                             color: Theme.of(
@@ -2840,13 +2832,13 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
                                 )
                               : null,
                           border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius: BorderRadius.circular(8),
                             borderSide: BorderSide.none,
                           ),
                           filled: true,
-                          fillColor: Colors.white,
+                          fillColor: DustoriaColors.base,
                           contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
+                            horizontal: 12,
                             vertical: 8,
                           ),
                           isDense: true,
@@ -2857,7 +2849,7 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
                   ),
                   // 会话列表
                   Expanded(
-                    child: Consumer<AppState>(
+                    child: Material(type:MaterialType.transparency,child:Consumer<AppState>(
                       builder: (context, appState, child) {
                         if (!appState.databaseService.isConnected) {
                           return Center(
@@ -2986,7 +2978,7 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
                         );
                       },
                     ),
-                  ),
+                  )),
                 ],
               ),
             ),
@@ -2996,14 +2988,14 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
                 children: [
                   Positioned.fill(
                     child: _selectedSession == null
-                        ? const SizedBox.shrink()
+                        ? const DustoriaScene()
                         : Column(
                             children: [
                               // 消息列表头部
                               Container(
                                 padding: const EdgeInsets.all(16),
                                 decoration: BoxDecoration(
-                                  color: Colors.white,
+                                  color: DustoriaColors.surface,
                                   boxShadow: [
                                     BoxShadow(
                                       color: Colors.black.withValues(
@@ -3030,6 +3022,8 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
                                             _getSessionDisplayName(
                                               _selectedSession!,
                                             ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
                                             style: Theme.of(context)
                                                 .textTheme
                                                 .titleMedium
@@ -3289,7 +3283,7 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
             child: showErrorOverlay
                 ? Container(
                     key: const ValueKey('error_overlay'),
-                    color: Colors.white,
+                    color: DustoriaColors.surface,
                     child: Center(
                       child: _buildErrorOverlay(
                         context,
@@ -3301,7 +3295,7 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
                 : isConnecting
                 ? Container(
                     key: const ValueKey('loading_overlay'),
-                    color: Colors.white.withValues(alpha: 0.98),
+                    color: DustoriaColors.surface.withValues(alpha: 0.98),
                     child: Center(child: _buildFancyLoader(context)),
                   )
                 : const SizedBox.shrink(key: ValueKey('none')),
@@ -4029,7 +4023,7 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
             StringUtils.getFirstChar(
               _selectedSession!.displayName ?? _selectedSession!.username,
             ),
-            style: const TextStyle(color: Colors.white),
+            style: const TextStyle(color: DustoriaColors.surface),
           ),
         ),
         errorWidget: (context, url, error) => CircleAvatar(
@@ -4038,7 +4032,7 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
             StringUtils.getFirstChar(
               _selectedSession!.displayName ?? _selectedSession!.username,
             ),
-            style: const TextStyle(color: Colors.white),
+            style: const TextStyle(color: DustoriaColors.surface),
           ),
         ),
       );
@@ -4049,7 +4043,7 @@ class _ChatPageState extends State<ChatPage> with TickerProviderStateMixin {
           StringUtils.getFirstChar(
             _selectedSession!.displayName ?? _selectedSession!.username,
           ),
-          style: const TextStyle(color: Colors.white),
+          style: const TextStyle(color: DustoriaColors.surface),
         ),
       );
     }

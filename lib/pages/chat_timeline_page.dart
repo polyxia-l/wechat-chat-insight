@@ -1,3 +1,4 @@
+import '../widgets/dustoria.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -217,7 +218,7 @@ class _ChatTimelinePageState extends State<ChatTimelinePage> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: DustoriaColors.raised,
         border: Border(
           bottom: BorderSide(
             color: Colors.grey.withValues(alpha: 0.1),
@@ -296,14 +297,14 @@ class _ChatTimelinePageState extends State<ChatTimelinePage> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.timeline_rounded, size: 80, color: Colors.grey[300]),
+          Icon(Icons.timeline_rounded, size: 80, color: DustoriaColors.muted),
           const SizedBox(height: 16),
           Text(
             '暂无时间线数据',
             style: Theme.of(context)
                 .textTheme
                 .titleLarge
-                ?.copyWith(color: Colors.grey[400]),
+                ?.copyWith(color: DustoriaColors.muted),
           ),
           const SizedBox(height: 8),
           Text(
@@ -311,7 +312,7 @@ class _ChatTimelinePageState extends State<ChatTimelinePage> {
             style: Theme.of(context)
                 .textTheme
                 .bodyMedium
-                ?.copyWith(color: Colors.grey[400]),
+                ?.copyWith(color: DustoriaColors.muted),
           ),
         ],
       ),

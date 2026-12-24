@@ -2,26 +2,29 @@ async function printReport(only, paper) {
  const r=sample
  const start=Date.parse(r.range?.start||r.year+'-01-01'),end=Date.parse(r.range?.end||r.year+'-12-31')
  const period=iso(start)+'  —  '+iso(end)
- root.dataset.theme=r.theme
+ root.dataset.theme='starry'
  root.dataset.cover=r.cover
  document.body.dataset.view='static'
  const main=$('main')
  main.replaceChildren()
+ const emblem=$('.brand img').cloneNode()
+ emblem.style.cssText='width:1.6em;height:1.35em;vertical-align:middle;margin-right:.35em;object-fit:contain'
+ const signature=emblem.outerHTML+'忆尘 Dustoria'
  $('header').remove()
  const style=document.createElement('style')
  style.textContent=`
  @page{size:210mm 297mm;margin:0}
  *{animation:none!important;transition:none!important;print-color-adjust:exact}
  body{font:16px/1.6 "Segoe UI","Microsoft YaHei","SimHei",sans-serif}
- .folio{position:relative;background:var(--bg);width:794px;padding:48px 48px 70px;break-inside:avoid;break-after:page;isolation:isolate}
+ .folio{position:relative;background:linear-gradient(#0b1329b8,#10192df0 33%,#10192df5 87%,#10192dc9),var(--night) center bottom/100% 100% no-repeat,var(--bg);width:794px;padding:48px 48px 70px;break-inside:avoid;break-after:page;isolation:isolate}
  .folio:last-child{break-after:auto}
  .paperPrint .folio{height:1122px}
- .folio:before{content:'';position:absolute;inset:0 0 auto;height:7px;background:linear-gradient(90deg,var(--primary),var(--lime))}
+ .folio:before{content:'';position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
  .folio h2{font-size:36px;margin:22px 0 8px}
  .folio h3{margin:12px 0 18px;font-size:17px;color:var(--primary)}
  .folio small{color:var(--muted)}
  .folio footer{position:absolute;bottom:24px;left:48px;right:48px;border-top:1px solid var(--line);padding-top:9px;color:var(--muted);font-size:13px;display:flex;justify-content:space-between}
- .folio article{border-radius:20px;padding:18px 22px}
+ .folio article{box-shadow:inset 0 0 0 1px var(--edge);border-radius:20px;padding:18px 22px}
  .folio .chart{height:312px}
  .folio .rank,.folio .word,.folio .bar{padding:9px 0;border-bottom:1px solid var(--line)}
  .folio .rank b:first-of-type{width:34%}
@@ -38,10 +41,10 @@ async function printReport(only, paper) {
  .folio .figures span{display:flex;justify-content:space-between;gap:6px}
  .folio .figures b{color:var(--primary)}
  .folio .weeks{grid-template-columns:repeat(2,minmax(0,1fr))}
- .front{min-height:1122px;padding:64px 60px 510px;background:linear-gradient(var(--bg),var(--sky))}
+ .front{min-height:1122px;padding:64px 60px 510px;background:linear-gradient(#0b132940,#10192d88 54%,transparent 85%),var(--night) center bottom/100% 100% no-repeat,var(--bg)}
  .front .scene{top:auto;height:442px;width:100%;left:0}
  .front h1{font-size:48px;line-height:1.24;margin:15px 0}
- .front strong{font-size:76px}
+ .front strong{font:76px/1.15 Georgia,serif}
  .front .kicker{font-size:23px;font-weight:700;margin-bottom:60px;color:var(--primary)}
  .front p{font-size:20px}
  [data-cover=centered] .front{text-align:center}
@@ -49,6 +52,9 @@ async function printReport(only, paper) {
  `
  document.head.append(style)
  main.className=paper?'paperPrint':''
+ const backdrop=new Image()
+ backdrop.src=css('night').slice(5,-2)
+ await backdrop.decode().catch(()=>{})
  await document.fonts.ready
  const probe=document.createElement('canvas').getContext('2d')
  probe.font='28px "Microsoft YaHei",SimHei,sans-serif'
@@ -64,7 +70,7 @@ async function printReport(only, paper) {
  }
  if(!only){
    const front=sheet('front')
-   front.innerHTML=`${$('#art').innerHTML}<div class="kicker">EchoTrace</div><h3>${safe(r.group)}</h3><strong>${safe(r.year||'时光回廊')}</strong><h1>${safe(r.title)}</h1><p>${safe(r.subtitle)}</p><small>${period}</small>`
+   front.innerHTML=`${$('#art').innerHTML}<div class="kicker">${signature}</div><h3>${safe(r.group)}</h3><strong>${safe(r.year||'时光回廊')}</strong><h1>${safe(r.title)}</h1><p>${safe(r.subtitle)}</p><small>${period}</small>`
    for(let size=48;front.querySelector('small').getBoundingClientRect().bottom>655&&size>=18;size-=2){
      front.querySelector('h1').style.fontSize=size+'px'
      front.querySelector('p').style.fontSize=Math.max(14,size/2)+'px'
@@ -79,7 +85,7 @@ async function printReport(only, paper) {
    function next(){
      page=sheet()
      page.dataset.module=id
-     page.innerHTML=`<small>EchoTrace　 /　 ${period}</small><h2>${id==='ranking'?'消息数量排行榜':(r.range?'':'年度')+names[id]}${part++?' · 续':''}</h2><h3>${safe(r.group)}　 /　 ${safe(r.title)}${d.unit?'　·　按'+units[d.unit]:''}</h3><article></article>`
+     page.innerHTML=`<small>${signature}　 /　 ${period}</small><h2>${id==='ranking'?'消息数量排行榜':(r.range?'':'年度')+names[id]}${part++?' · 续':''}</h2><h3>${safe(r.group)}　 /　 ${safe(r.title)}${d.unit?'　·　按'+units[d.unit]:''}</h3><article></article>`
      box=page.lastChild
    }
    function add(node){
@@ -109,6 +115,7 @@ async function printReport(only, paper) {
      textLine(`已排除 ${num(r.notifications)} 条系统通知 · ${num(r.duplicates)} 条重复消息`)
    }else if(id==='ranking'){
      ranking(tmp,d)
+     await Promise.all(Array.from(tmp.querySelectorAll('.rank img'),decodePortrait))
      tmp.querySelector('details')?.querySelector('summary')?.remove()
      const details=tmp.querySelector('details')
      if(details)details.replaceWith(...details.children)
@@ -159,10 +166,11 @@ async function printReport(only, paper) {
  }
  if(!pages.length)throw Error('未选择可导出的章节')
  pages.forEach((page,i)=>{
-   if(!page.classList.contains('front'))page.insertAdjacentHTML('beforeend',`<footer><span>EchoTrace　·　群聊报告</span><span>${pad(i+1)} / ${pad(pages.length)}</span></footer>`)
+   if(!page.classList.contains('front'))page.insertAdjacentHTML('beforeend',`<footer><span>忆尘 Dustoria　·　群聊报告</span><span>${pad(i+1)} / ${pad(pages.length)}</span></footer>`)
    if(page.scrollWidth>795||page.scrollHeight>1123)throw Error('内容超出页面，无法完整导出')
  })
  await document.fonts.ready
+ await Promise.all(Array.from(main.querySelectorAll('img'),img=>img.decode().catch(()=>img.remove())))
  await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)))
  return {height:main.offsetHeight,pages:pages.length}
 }

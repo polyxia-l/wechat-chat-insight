@@ -50,7 +50,7 @@ void main() {
       final config = ReportConfig(
         top: 1000,
         title: '跨年 <&> "读书会"',
-        theme: ReportTheme.ocean,
+        theme: ReportTheme.starry,
       );
       final layout = await rootBundle.loadString(
         'prototype/report-web/print.js',

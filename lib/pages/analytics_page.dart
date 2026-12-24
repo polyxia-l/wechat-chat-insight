@@ -1,3 +1,4 @@
+import '../widgets/dustoria.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -869,7 +870,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
               child: showErrorOverlay
                   ? Container(
                       key: const ValueKey('error_overlay'),
-                      color: Colors.white,
+                      color: DustoriaColors.raised,
                       child: Center(
                         child: _buildErrorOverlay(
                           context,
@@ -881,7 +882,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                   : isConnecting
                   ? Container(
                       key: const ValueKey('loading_overlay'),
-                      color: Colors.white.withValues(alpha: 0.98),
+                      color: DustoriaColors.raised.withValues(alpha: 0.98),
                       child: Center(child: _buildFancyLoader(context)),
                     )
                   : const SizedBox.shrink(key: ValueKey('none')),
@@ -897,7 +898,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: DustoriaColors.raised,
         border: Border(
           bottom: BorderSide(
             color: Colors.grey.withValues(alpha: 0.1),
@@ -1015,7 +1016,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                 padding: const EdgeInsets.symmetric(horizontal: 40),
                 child: LinearProgressIndicator(
                   value: _processedCount / _totalCount,
-                  backgroundColor: Colors.grey[200],
+                  backgroundColor: DustoriaColors.secondary,
                   minHeight: 6,
                   borderRadius: BorderRadius.circular(3),
                 ),
@@ -1062,20 +1063,20 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.analytics_outlined, size: 80, color: Colors.grey[300]),
+          Icon(Icons.analytics_outlined, size: 80, color: DustoriaColors.muted),
           const SizedBox(height: 16),
           Text(
             '暂无数据',
             style: Theme.of(
               context,
-            ).textTheme.titleLarge?.copyWith(color: Colors.grey[400]),
+            ).textTheme.titleLarge?.copyWith(color: DustoriaColors.muted),
           ),
           const SizedBox(height: 8),
           Text(
             '请先连接数据库',
             style: Theme.of(
               context,
-            ).textTheme.bodyMedium?.copyWith(color: Colors.grey[400]),
+            ).textTheme.bodyMedium?.copyWith(color: DustoriaColors.muted),
           ),
         ],
       ),
@@ -1296,7 +1297,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
 
   /// 年度报告入口卡片
   Widget _buildAnnualReportEntry() {
-    const wechatGreen = Color(0xFF07C160);
+    const wechatGreen = DustoriaColors.gold;
 
     return Card(
       shape: RoundedRectangleBorder(
@@ -1330,7 +1331,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                       '深度分析你的聊天数据，发现更多有趣洞察',
                       style: Theme.of(
                         context,
-                      ).textTheme.bodySmall?.copyWith(color: Colors.grey[600]),
+                      ).textTheme.bodySmall?.copyWith(color: DustoriaColors.muted),
                     ),
                   ],
                 ),
@@ -1358,7 +1359,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
 
   /// 双人报告入口卡片
   Widget _buildDualReportEntry() {
-    const wechatGreen = Color(0xFF07C160);
+    const wechatGreen = DustoriaColors.gold;
 
     return Card(
       shape: RoundedRectangleBorder(
@@ -1392,7 +1393,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                       '选择一位好友，生成专属的双人聊天报告',
                       style: Theme.of(
                         context,
-                      ).textTheme.bodySmall?.copyWith(color: Colors.grey[600]),
+                      ).textTheme.bodySmall?.copyWith(color: DustoriaColors.muted),
                     ),
                   ],
                 ),
@@ -1498,7 +1499,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                               Container(
                                 height: 4,
                                 decoration: BoxDecoration(
-                                  color: Colors.grey[200],
+                                  color: DustoriaColors.secondary,
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                               ),
@@ -1564,7 +1565,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                                           Container(
                                             height: 4,
                                             decoration: BoxDecoration(
-                                              color: Colors.grey[200],
+                                              color: DustoriaColors.secondary,
                                               borderRadius:
                                                   BorderRadius.circular(4),
                                             ),
@@ -1662,7 +1663,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                         value: stats.totalMessages > 0
                             ? entry.value / stats.totalMessages
                             : 0,
-                        backgroundColor: Colors.grey[200],
+                        backgroundColor: DustoriaColors.secondary,
                         color: entry.key == '发送' ? Colors.blue : Colors.green,
                       ),
                     ),
@@ -1913,14 +1914,14 @@ class _AvatarWithRank extends StatelessWidget {
           right: -4,
           child: CircleAvatar(
             radius: 10,
-            backgroundColor: Colors.white,
+            backgroundColor: DustoriaColors.raised,
             child: CircleAvatar(
               radius: 8,
               backgroundColor: Theme.of(context).colorScheme.primary,
               child: Text(
                 '$rank',
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: DustoriaColors.raised,
                   fontSize: 10,
                   fontWeight: FontWeight.bold,
                 ),
@@ -2037,8 +2038,8 @@ class _AnnualReportSubPageState extends State<_AnnualReportSubPage>
             ElevatedButton(
               onPressed: ensureYearSelection,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF07C160),
-                foregroundColor: Colors.white,
+                backgroundColor: DustoriaColors.gold,
+                foregroundColor: DustoriaColors.raised,
               ),
               child: const Text('选择时间'),
             ),
@@ -2087,7 +2088,7 @@ class _DualReportSubPage extends StatefulWidget {
 
 class _DualReportSubPageState extends State<_DualReportSubPage>
     with YearSelectionMixin<_DualReportSubPage> {
-  static const _wechatGreen = Color(0xFF07C160);
+  static const _wechatGreen = DustoriaColors.gold;
 
   int _topN = 10;
   String _rankingSearchQuery = '';
@@ -2767,8 +2768,8 @@ class _DualReportSubPageState extends State<_DualReportSubPage>
             ElevatedButton(
               onPressed: ensureYearSelection,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF07C160),
-                foregroundColor: Colors.white,
+                backgroundColor: DustoriaColors.gold,
+                foregroundColor: DustoriaColors.raised,
               ),
               child: const Text('选择时间'),
             ),
@@ -3087,7 +3088,7 @@ class _DualReportSubPageState extends State<_DualReportSubPage>
                         return CircularProgressIndicator(
                           value: value,
                           strokeWidth: 12,
-                          backgroundColor: Colors.grey[200],
+                          backgroundColor: DustoriaColors.secondary,
                           valueColor: const AlwaysStoppedAnimation<Color>(
                             _wechatGreen,
                           ),
@@ -3150,13 +3151,13 @@ class _DualReportSubPageState extends State<_DualReportSubPage>
                                 fontWeight: FontWeight.w600,
                                 color: _currentTaskStatus == '已完成'
                                     ? _wechatGreen
-                                    : Colors.grey[600],
+                                    : DustoriaColors.muted,
                               ) ??
                               TextStyle(
                                 fontWeight: FontWeight.w600,
                                 color: _currentTaskStatus == '已完成'
                                     ? _wechatGreen
-                                    : Colors.grey[600],
+                                    : DustoriaColors.muted,
                               ),
                           child: Text(
                             _currentTaskStatus,
@@ -3209,14 +3210,14 @@ class _DualReportSubPageState extends State<_DualReportSubPage>
         key: const ValueKey('dual_report_platform'),
         child: Text(
           '双人报告 HTML 仅支持 Windows 平台',
-          style: TextStyle(color: Colors.grey[700]),
+          style: TextStyle(color: DustoriaColors.detail),
         ),
       );
     }
 
     return Container(
       key: const ValueKey('dual_report_ready'),
-      color: const Color(0xFFF7F7F5),
+      color: DustoriaColors.surface,
       child: Center(
         child: Padding(
           padding: const EdgeInsets.all(32),
@@ -3230,7 +3231,7 @@ class _DualReportSubPageState extends State<_DualReportSubPage>
                   vertical: 32,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: DustoriaColors.raised,
                   borderRadius: BorderRadius.circular(28),
                   boxShadow: [
                     BoxShadow(
@@ -3246,7 +3247,7 @@ class _DualReportSubPageState extends State<_DualReportSubPage>
                       width: 64,
                       height: 64,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE6F6EE),
+                        color: DustoriaColors.secondary,
                         borderRadius: BorderRadius.circular(18),
                       ),
                       child: const Icon(
@@ -3261,7 +3262,7 @@ class _DualReportSubPageState extends State<_DualReportSubPage>
                       style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.bold,
-                        color: Colors.grey[900],
+                        color: DustoriaColors.detail,
                         letterSpacing: 0.5,
                       ),
                     ),
@@ -3270,7 +3271,7 @@ class _DualReportSubPageState extends State<_DualReportSubPage>
                       '前往浏览器预览',
                       style: TextStyle(
                         fontSize: 14,
-                        color: Colors.grey[600],
+                        color: DustoriaColors.muted,
                       ),
                       textAlign: TextAlign.center,
                     ),
@@ -3279,7 +3280,7 @@ class _DualReportSubPageState extends State<_DualReportSubPage>
                       width: double.infinity,
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF6F6F4),
+                        color: DustoriaColors.base,
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Column(
@@ -3289,7 +3290,7 @@ class _DualReportSubPageState extends State<_DualReportSubPage>
                             '本地预览地址',
                             style: TextStyle(
                               fontSize: 12,
-                              color: Colors.grey[600],
+                              color: DustoriaColors.muted,
                             ),
                           ),
                           const SizedBox(height: 6),
@@ -3297,7 +3298,7 @@ class _DualReportSubPageState extends State<_DualReportSubPage>
                             _reportUrl ?? '尚未启动（点击打开或刷新预览）',
                             style: TextStyle(
                               fontSize: 13,
-                              color: Colors.grey[800],
+                              color: DustoriaColors.detail,
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -3305,7 +3306,7 @@ class _DualReportSubPageState extends State<_DualReportSubPage>
                             '提示：建议使用 Chrome 或 Edge 浏览器以获得最佳预览效果',
                             style: TextStyle(
                               fontSize: 12,
-                              color: Colors.grey[500],
+                              color: DustoriaColors.muted,
                             ),
                           ),
                         ],
@@ -3330,7 +3331,7 @@ class _DualReportSubPageState extends State<_DualReportSubPage>
                           label: const Text('打开浏览器'),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: _wechatGreen,
-                            foregroundColor: Colors.white,
+                            foregroundColor: DustoriaColors.raised,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 24,
                               vertical: 12,

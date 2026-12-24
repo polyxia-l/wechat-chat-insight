@@ -1,3 +1,4 @@
+import '../widgets/dustoria.dart';
 import 'package:flutter/material.dart';
 
 /// 欢迎页面（简约大气）
@@ -16,22 +17,14 @@ class WelcomePage extends StatelessWidget {
             children: [
               const Spacer(flex: 3),
 
-              // 标题
-              Text(
-                'EchoTrace',
-                style: Theme.of(context).textTheme.displayLarge?.copyWith(
-                  fontSize: 64,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: -2.0,
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
-              ),
+              const DustoriaMark(140),
+              const Wordmark(40),
 
               const SizedBox(height: 24),
 
               // 副标题
               Text(
-                '探索你的微信数字足迹',
+                '让散落的对话，成为值得珍藏的记忆。',
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                   color: Theme.of(
                     context,

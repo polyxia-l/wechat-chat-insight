@@ -1,3 +1,4 @@
+import '../widgets/dustoria.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -548,7 +549,7 @@ class _ChatExportPageState extends State<ChatExportPage>
     }
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: DustoriaColors.raised,
       body: AnimatedPageWrapper(
         child: Stack(
           children: [
@@ -595,7 +596,7 @@ class _ChatExportPageState extends State<ChatExportPage>
                 child: showErrorOverlay
                     ? Container(
                         key: const ValueKey('error_overlay'),
-                        color: Colors.white,
+                        color: DustoriaColors.raised,
                         child: Center(
                           child: _buildErrorOverlay(
                             context,
@@ -607,7 +608,7 @@ class _ChatExportPageState extends State<ChatExportPage>
                     : isConnecting
                     ? Container(
                         key: const ValueKey('loading_overlay'),
-                        color: Colors.white.withValues(alpha: 0.98),
+                        color: DustoriaColors.raised.withValues(alpha: 0.98),
                         child: Center(child: _buildFancyLoader(context)),
                       )
                     : const SizedBox.shrink(key: ValueKey('none')),
@@ -801,7 +802,7 @@ class _ChatExportPageState extends State<ChatExportPage>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: DustoriaColors.raised,
         border: Border(
           bottom: BorderSide(
             color: Colors.grey.withValues(alpha: 0.08),
@@ -841,7 +842,7 @@ class _ChatExportPageState extends State<ChatExportPage>
               Text(
                 '选择会话并配置导出参数',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Colors.grey.shade500,
+                  color: DustoriaColors.muted,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -853,7 +854,7 @@ class _ChatExportPageState extends State<ChatExportPage>
             onPressed: _refreshSessions,
             tooltip: '刷新列表',
             style: IconButton.styleFrom(
-              backgroundColor: Colors.grey.shade50,
+              backgroundColor: DustoriaColors.base,
               padding: const EdgeInsets.all(12),
             ),
           ),
@@ -866,7 +867,7 @@ class _ChatExportPageState extends State<ChatExportPage>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: DustoriaColors.raised,
         border: Border(
           bottom: BorderSide(
             color: Colors.grey.withValues(alpha: 0.08),
@@ -893,19 +894,19 @@ class _ChatExportPageState extends State<ChatExportPage>
                 decoration: InputDecoration(
                   hintText: '搜索联系人或群组...',
                   hintStyle: TextStyle(
-                    color: Colors.grey.shade400,
+                    color: DustoriaColors.muted,
                     fontSize: 14,
                   ),
                   prefixIcon: Icon(
                     Icons.search_rounded,
-                    color: Colors.grey.shade400,
+                    color: DustoriaColors.muted,
                     size: 20,
                   ),
                   filled: true,
-                  fillColor: Colors.grey.shade50,
+                  fillColor: DustoriaColors.base,
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: Colors.grey.shade200),
+                    borderSide: BorderSide(color: DustoriaColors.secondary),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -1109,7 +1110,7 @@ class _ChatExportPageState extends State<ChatExportPage>
                               child: Container(
                                 padding: const EdgeInsets.all(2),
                                 decoration: const BoxDecoration(
-                                  color: Colors.white,
+                                  color: DustoriaColors.raised,
                                   shape: BoxShape.circle,
                                 ),
                                 child: Icon(
@@ -1137,7 +1138,7 @@ class _ChatExportPageState extends State<ChatExportPage>
                                   : FontWeight.w600,
                               color: isSelected
                                   ? Theme.of(context).colorScheme.primary
-                                  : Colors.black87,
+                                  : DustoriaColors.text,
                             ),
                           ),
                           const SizedBox(height: 4),
@@ -1145,7 +1146,7 @@ class _ChatExportPageState extends State<ChatExportPage>
                             session.typeDescription,
                             style: TextStyle(
                               fontSize: 12,
-                              color: Colors.grey.shade500,
+                              color: DustoriaColors.muted,
                             ),
                           ),
                         ],
@@ -1179,7 +1180,7 @@ class _ChatExportPageState extends State<ChatExportPage>
       decoration: BoxDecoration(
         color: isSelected
             ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.1)
-            : Colors.grey.shade100,
+            : DustoriaColors.base,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Center(
@@ -1188,7 +1189,7 @@ class _ChatExportPageState extends State<ChatExportPage>
           style: TextStyle(
             color: isSelected
                 ? Theme.of(context).colorScheme.primary
-                : Colors.grey.shade600,
+                : DustoriaColors.muted,
             fontWeight: FontWeight.bold,
             fontSize: 18,
           ),
@@ -1200,7 +1201,7 @@ class _ChatExportPageState extends State<ChatExportPage>
   Widget _buildExportSettings() {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.grey.shade50,
+        color: DustoriaColors.base,
         border: Border(
           left: BorderSide(
             color: Colors.grey.withValues(alpha: 0.08),
@@ -1234,7 +1235,7 @@ class _ChatExportPageState extends State<ChatExportPage>
                       icon: Icon(
                         Icons.folder_open_rounded,
                         size: 18,
-                        color: Colors.grey.shade600,
+                        color: DustoriaColors.muted,
                       ),
                       label: Text(
                         _exportFolder ?? '选择导出目录',
@@ -1242,8 +1243,8 @@ class _ChatExportPageState extends State<ChatExportPage>
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: _exportFolder != null
-                              ? Colors.black87
-                              : Colors.grey.shade400,
+                              ? DustoriaColors.text
+                              : DustoriaColors.muted,
                           fontSize: 13,
                         ),
                       ),
@@ -1253,8 +1254,8 @@ class _ChatExportPageState extends State<ChatExportPage>
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        backgroundColor: Colors.white,
-                        side: BorderSide(color: Colors.grey.shade200),
+                        backgroundColor: DustoriaColors.raised,
+                        side: BorderSide(color: DustoriaColors.secondary),
                       ),
                     ),
                   ),
@@ -1277,8 +1278,8 @@ class _ChatExportPageState extends State<ChatExportPage>
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        backgroundColor: Colors.white,
-                        side: BorderSide(color: Colors.grey.shade200),
+                        backgroundColor: DustoriaColors.raised,
+                        side: BorderSide(color: DustoriaColors.secondary),
                       ),
                     ),
                   ),
@@ -1305,8 +1306,8 @@ class _ChatExportPageState extends State<ChatExportPage>
                             child: Container(
                               padding: const EdgeInsets.all(16),
                               decoration: BoxDecoration(
-                                color: Colors.white,
-                                border: Border.all(color: Colors.grey.shade200),
+                                color: DustoriaColors.raised,
+                                border: Border.all(color: DustoriaColors.secondary),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Row(
@@ -1314,7 +1315,7 @@ class _ChatExportPageState extends State<ChatExportPage>
                                   Icon(
                                     Icons.calendar_today_rounded,
                                     size: 16,
-                                    color: Colors.grey.shade600,
+                                    color: DustoriaColors.muted,
                                   ),
                                   const SizedBox(width: 12),
                                   Text(
@@ -1335,9 +1336,9 @@ class _ChatExportPageState extends State<ChatExportPage>
                     title: '导出格式',
                     child: Container(
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: DustoriaColors.raised,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.grey.shade200),
+                        border: Border.all(color: DustoriaColors.secondary),
                       ),
                       child: Column(
                         children: [
@@ -1345,19 +1346,19 @@ class _ChatExportPageState extends State<ChatExportPage>
                           Divider(
                             height: 1,
                             indent: 16,
-                            color: Colors.grey.shade100,
+                            color: DustoriaColors.base,
                           ),
                           _buildFormatOption('html', 'HTML', '网页格式，适合直接阅读'),
                           Divider(
                             height: 1,
                             indent: 16,
-                            color: Colors.grey.shade100,
+                            color: DustoriaColors.base,
                           ),
                           _buildFormatOption('xlsx', 'Excel', '电子表格，适合统计分析'),
                           Divider(
                             height: 1,
                             indent: 16,
-                            color: Colors.grey.shade100,
+                            color: DustoriaColors.base,
                           ),
                           _buildFormatOption(
                             'sql',
@@ -1374,9 +1375,9 @@ class _ChatExportPageState extends State<ChatExportPage>
                     subtitle: '导出图片/语音/表情并在记录内写入相对路径',
                     child: Container(
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: DustoriaColors.raised,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.grey.shade200),
+                        border: Border.all(color: DustoriaColors.secondary),
                       ),
                       child: Column(
                         children: [
@@ -1399,7 +1400,7 @@ class _ChatExportPageState extends State<ChatExportPage>
                           Divider(
                             height: 1,
                             indent: 16,
-                            color: Colors.grey.shade100,
+                            color: DustoriaColors.base,
                           ),
                           CheckboxListTile(
                             value: _exportImages,
@@ -1418,7 +1419,7 @@ class _ChatExportPageState extends State<ChatExportPage>
                           Divider(
                             height: 1,
                             indent: 16,
-                            color: Colors.grey.shade100,
+                            color: DustoriaColors.base,
                           ),
                           CheckboxListTile(
                             value: _exportVoices,
@@ -1437,7 +1438,7 @@ class _ChatExportPageState extends State<ChatExportPage>
                           Divider(
                             height: 1,
                             indent: 16,
-                            color: Colors.grey.shade100,
+                            color: DustoriaColors.base,
                           ),
                           CheckboxListTile(
                             value: _exportEmojis,
@@ -1463,9 +1464,9 @@ class _ChatExportPageState extends State<ChatExportPage>
                     subtitle: '可选导出头像索引（HTML/JSON/Excel），关闭则不下载头像',
                     child: Container(
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: DustoriaColors.raised,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.grey.shade200),
+                        border: Border.all(color: DustoriaColors.secondary),
                       ),
                       child: SwitchListTile(
                         value: _exportAvatars,
@@ -1493,8 +1494,8 @@ class _ChatExportPageState extends State<ChatExportPage>
           Container(
             padding: const EdgeInsets.all(32),
             decoration: BoxDecoration(
-              color: Colors.white,
-              border: Border(top: BorderSide(color: Colors.grey.shade100)),
+              color: DustoriaColors.raised,
+              border: Border(top: BorderSide(color: DustoriaColors.base)),
             ),
             child: SizedBox(
               width: double.infinity,
@@ -1503,7 +1504,7 @@ class _ChatExportPageState extends State<ChatExportPage>
                 onPressed: _startExport,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Theme.of(context).colorScheme.primary,
-                  foregroundColor: Colors.white,
+                  foregroundColor: DustoriaColors.raised,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
@@ -1534,14 +1535,14 @@ class _ChatExportPageState extends State<ChatExportPage>
           style: const TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.bold,
-            color: Colors.black87,
+            color: DustoriaColors.text,
           ),
         ),
         if (subtitle != null) ...[
           const SizedBox(height: 4),
           Text(
             subtitle,
-            style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
+            style: TextStyle(fontSize: 12, color: DustoriaColors.muted),
           ),
         ],
         const SizedBox(height: 12),
@@ -1573,7 +1574,7 @@ class _ChatExportPageState extends State<ChatExportPage>
                   ),
                   Text(
                     desc,
-                    style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+                    style: TextStyle(fontSize: 11, color: DustoriaColors.muted),
                   ),
                 ],
               ),
@@ -1971,7 +1972,7 @@ class _ExportProgressDialogState extends State<_ExportProgressDialog> {
       child: Container(
         width: 480,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: DustoriaColors.raised,
           borderRadius: BorderRadius.circular(24),
           boxShadow: [
             BoxShadow(
@@ -1989,7 +1990,7 @@ class _ExportProgressDialogState extends State<_ExportProgressDialog> {
             Container(
               height: 6,
               width: double.infinity,
-              color: const Color(0xFF07C160), // 微信绿
+              color: DustoriaColors.gold, // 微信绿
             ),
             Padding(
               padding: const EdgeInsets.all(40),
@@ -2028,8 +2029,8 @@ class _ExportProgressDialogState extends State<_ExportProgressDialog> {
                   child: CircularProgressIndicator(
                     value: _progress >= 0 ? value : null,
                     strokeWidth: 8,
-                    backgroundColor: Colors.grey.shade100,
-                    color: const Color(0xFF07C160),
+                    backgroundColor: DustoriaColors.base,
+                    color: DustoriaColors.gold,
                     strokeCap: StrokeCap.round,
                   ),
                 ),
@@ -2039,14 +2040,14 @@ class _ExportProgressDialogState extends State<_ExportProgressDialog> {
                     style: const TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w800,
-                      color: Color(0xFF07C160),
+                      color: DustoriaColors.gold,
                     ),
                   )
                 else
                   const Icon(
                     Icons.search_rounded,
                     size: 40,
-                    color: Color(0xFF07C160),
+                    color: DustoriaColors.gold,
                   ),
               ],
             );
@@ -2061,14 +2062,14 @@ class _ExportProgressDialogState extends State<_ExportProgressDialog> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           decoration: BoxDecoration(
-            color: Colors.grey.shade50,
+            color: DustoriaColors.base,
             borderRadius: BorderRadius.circular(12),
           ),
           child: Text(
             _currentSessionName,
             style: TextStyle(
               fontSize: 14,
-              color: Colors.grey.shade600,
+              color: DustoriaColors.muted,
               fontWeight: FontWeight.w500,
             ),
             textAlign: TextAlign.center,
@@ -2080,7 +2081,7 @@ class _ExportProgressDialogState extends State<_ExportProgressDialog> {
             _currentStage,
             style: TextStyle(
               fontSize: 13,
-              color: Colors.grey.shade500,
+              color: DustoriaColors.muted,
               fontWeight: FontWeight.w500,
             ),
             textAlign: TextAlign.center,
@@ -2091,10 +2092,10 @@ class _ExportProgressDialogState extends State<_ExportProgressDialog> {
               margin: const EdgeInsets.symmetric(horizontal: 24),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
-                color: const Color(0xFF07C160).withValues(alpha: 0.05),
+                color: DustoriaColors.gold.withValues(alpha: 0.05),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: const Color(0xFF07C160).withValues(alpha: 0.1),
+                  color: DustoriaColors.gold.withValues(alpha: 0.1),
                 ),
               ),
               child: Row(
@@ -2102,7 +2103,7 @@ class _ExportProgressDialogState extends State<_ExportProgressDialog> {
                   const Icon(
                     Icons.info_outline_rounded,
                     size: 16,
-                    color: Color(0xFF07C160),
+                    color: DustoriaColors.gold,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -2110,7 +2111,7 @@ class _ExportProgressDialogState extends State<_ExportProgressDialog> {
                       '正在获取头像，群聊头像较多时可能需要一些时间，请耐心等待',
                       style: TextStyle(
                         fontSize: 12,
-                        color: const Color(0xFF07C160).withValues(alpha: 0.8),
+                        color: DustoriaColors.gold.withValues(alpha: 0.8),
                         height: 1.4,
                       ),
                     ),
@@ -2130,7 +2131,7 @@ class _ExportProgressDialogState extends State<_ExportProgressDialog> {
                 stage,
                 style: TextStyle(
                   fontSize: 12,
-                  color: Colors.grey.shade500,
+                  color: DustoriaColors.muted,
                   fontWeight: FontWeight.w500,
                 ),
                 textAlign: TextAlign.center,
@@ -2159,7 +2160,7 @@ class _ExportProgressDialogState extends State<_ExportProgressDialog> {
                         Container(
                           width: 1,
                           height: 24,
-                          color: Colors.grey.shade200,
+                          color: DustoriaColors.secondary,
                           margin: const EdgeInsets.symmetric(horizontal: 20),
                         ),
                         Column(
@@ -2168,7 +2169,7 @@ class _ExportProgressDialogState extends State<_ExportProgressDialog> {
                               '本会话消息',
                               style: TextStyle(
                                 fontSize: 12,
-                                color: Colors.grey.shade400,
+                                color: DustoriaColors.muted,
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -2177,7 +2178,7 @@ class _ExportProgressDialogState extends State<_ExportProgressDialog> {
                               style: const TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w800,
-                                color: Colors.black87,
+                                color: DustoriaColors.text,
                               ),
                               suffix: ' 条',
                             ),
@@ -2187,7 +2188,7 @@ class _ExportProgressDialogState extends State<_ExportProgressDialog> {
                           Container(
                             width: 1,
                             height: 24,
-                            color: Colors.grey.shade200,
+                            color: DustoriaColors.secondary,
                             margin: const EdgeInsets.symmetric(horizontal: 20),
                           ),
                           Column(
@@ -2196,7 +2197,7 @@ class _ExportProgressDialogState extends State<_ExportProgressDialog> {
                             '已导出媒体(总计)',
                             style: TextStyle(
                               fontSize: 12,
-                              color: Colors.grey.shade400,
+                              color: DustoriaColors.muted,
                             ),
                               ),
                               const SizedBox(height: 4),
@@ -2205,7 +2206,7 @@ class _ExportProgressDialogState extends State<_ExportProgressDialog> {
                                 style: const TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w800,
-                                  color: Colors.black87,
+                                  color: DustoriaColors.text,
                                 ),
                                 suffix: ' 个',
                               ),
@@ -2230,13 +2231,13 @@ class _ExportProgressDialogState extends State<_ExportProgressDialog> {
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: const Color(0xFF07C160).withValues(alpha: 0.1),
+            color: DustoriaColors.gold.withValues(alpha: 0.1),
             shape: BoxShape.circle,
           ),
           child: const Icon(
             Icons.check_rounded,
             size: 48,
-            color: Color(0xFF07C160),
+            color: DustoriaColors.gold,
           ),
         ),
         const SizedBox(height: 24),
@@ -2247,7 +2248,7 @@ class _ExportProgressDialogState extends State<_ExportProgressDialog> {
         const SizedBox(height: 8),
         Text(
           '所有选中的会话已成功导出',
-          style: TextStyle(color: Colors.grey.shade500, fontSize: 14),
+          style: TextStyle(color: DustoriaColors.muted, fontSize: 14),
         ),
         const SizedBox(height: 32),
         Row(
@@ -2256,19 +2257,19 @@ class _ExportProgressDialogState extends State<_ExportProgressDialog> {
             _buildStatItem(
               '成功',
               '$_successCount',
-              valueColor: const Color(0xFF07C160),
+              valueColor: DustoriaColors.gold,
             ),
             Container(
               width: 1,
               height: 24,
-              color: Colors.grey.shade200,
+              color: DustoriaColors.secondary,
               margin: const EdgeInsets.symmetric(horizontal: 20),
             ),
             _buildStatItem('失败', '$_failedCount', valueColor: Colors.red),
             Container(
               width: 1,
               height: 24,
-              color: Colors.grey.shade200,
+              color: DustoriaColors.secondary,
               margin: const EdgeInsets.symmetric(horizontal: 20),
             ),
             _buildStatItem('总消息', '$_totalMessagesProcessed'),
@@ -2294,8 +2295,8 @@ class _ExportProgressDialogState extends State<_ExportProgressDialog> {
               child: ElevatedButton(
                 onPressed: () => Navigator.pop(context),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF07C160),
-                  foregroundColor: Colors.white,
+                  backgroundColor: DustoriaColors.gold,
+                  foregroundColor: DustoriaColors.raised,
                   elevation: 0,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(
@@ -2354,8 +2355,8 @@ class _ExportProgressDialogState extends State<_ExportProgressDialog> {
           child: ElevatedButton(
             onPressed: () => Navigator.pop(context),
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.grey.shade900,
-              foregroundColor: Colors.white,
+              backgroundColor: DustoriaColors.detail,
+              foregroundColor: DustoriaColors.raised,
               elevation: 0,
               padding: const EdgeInsets.symmetric(vertical: 16),
               shape: RoundedRectangleBorder(
@@ -2374,7 +2375,7 @@ class _ExportProgressDialogState extends State<_ExportProgressDialog> {
       children: [
         Text(
           label,
-          style: TextStyle(fontSize: 12, color: Colors.grey.shade400),
+          style: TextStyle(fontSize: 12, color: DustoriaColors.muted),
         ),
         const SizedBox(height: 4),
         Text(

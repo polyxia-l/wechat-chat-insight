@@ -146,8 +146,9 @@ class GroupHtml {
     ReportConfig c,
     GroupYear d,
     String group,
-    Map<String, String> names,
-  ) {
+    Map<String, String> names, {
+    Map<String, String> avatars = const {},
+  }) {
     final name = group.isEmpty || group.contains('@chatroom') ? '群聊' : group;
     final out = c.assemble(d, name, names);
     out['generated_at'] = DateTime.now().toIso8601String();
@@ -164,7 +165,8 @@ class GroupHtml {
       if (s['id'] == 'ranking') {
         final items = data['items'] as List;
         data['other_members'] = d.members.length - items.length;
-        for (final (index, item) in items.indexed) {
+        final embedded = <String, int>{};
+        for (final item in items) {
           final id = item.remove('id');
           final label = item['name'] as String?;
           if (label == null ||
@@ -172,9 +174,21 @@ class GroupHtml {
               label == id ||
               label.contains('wxid_') ||
               label.contains('@chatroom')) {
-            item['name'] = '成员 ${index + 1}';
+            item['name'] = '匿名成员';
+          } else if (!const {
+            '匿名成员',
+            '匿名',
+            '未知身份',
+            '未识别',
+            '未识别成员',
+          }.contains(label.trim())) {
+            final uri = avatars[id];
+            if (uri != null && uri.startsWith('data:image/jpeg;base64,')) {
+              item['avatar'] = embedded.putIfAbsent(uri, () => embedded.length);
+            }
           }
         }
+        if (embedded.isNotEmpty) data['avatars'] = embedded.keys.toList();
       }
       if (s['id'] == 'trend' || s['id'] == 'calendar') {
         data['series'] = {
@@ -192,12 +206,16 @@ class GroupHtml {
     final template = await rootBundle.loadString('assets/group_report.html');
     const token = '__REPORT_DATA__';
     if (!template.contains(token)) throw const FormatException('缺少报告模板占位符');
-    final json = jsonEncode(document)
-        .replaceAll('<', r'\u003c')
-        .replaceAll('>', r'\u003e')
-        .replaceAll('&', r'\u0026')
-        .replaceAll('\u2028', r'\u2028')
-        .replaceAll('\u2029', r'\u2029');
+    final json =
+        jsonEncode({
+              ...document,
+              'theme': ReportTheme.parse(document['theme']).name,
+            })
+            .replaceAll('<', r'\u003c')
+            .replaceAll('>', r'\u003e')
+            .replaceAll('&', r'\u0026')
+            .replaceAll('\u2028', r'\u2028')
+            .replaceAll('\u2029', r'\u2029');
     return template.replaceFirst(token, json);
   }
 

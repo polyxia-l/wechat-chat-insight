@@ -15,7 +15,6 @@ import 'group_year_page.dart';
 import 'data_management_page.dart';
 import 'analytics_page.dart';
 import 'chat_export_page.dart';
-import 'group_chat_analysis_page.dart';
 import 'chat_timeline_page.dart';
 
 /// 应用主页面，包含侧边栏和内容区域
@@ -116,66 +115,75 @@ class _HomePageState extends State<HomePage> {
     return Scaffold(
       body: Stack(
         children: [
-          Row(
-            children: [
-              // 左侧边栏
-              const Sidebar(),
-              // 右侧内容区域
-              Expanded(
-                child: Container(
-                  color: Theme.of(context).scaffoldBackgroundColor,
-                  child: Consumer<AppState>(
-                    builder: (context, appState, child) {
-                      _maybeShowPrivacyAgreementDialog(context);
-                      _maybeShowSafeModeDialog(context, appState);
+          LayoutBuilder(
+            builder: (context, bounds) => SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: SizedBox(
+                width: bounds.maxWidth < 720 ? 720 : bounds.maxWidth,
+                height: bounds.maxHeight,
+                child: Row(
+                  children: [
+                    // 左侧边栏
+                    const Sidebar(),
+                    // 右侧内容区域
+                    Expanded(
+                      child: Container(
+                        color: Theme.of(context).scaffoldBackgroundColor,
+                        child: Consumer<AppState>(
+                          builder: (context, appState, child) {
+                            _maybeShowPrivacyAgreementDialog(context);
+                            _maybeShowSafeModeDialog(context, appState);
 
-                      Widget currentPage;
+                            Widget currentPage;
 
-                      // 根据应用状态决定显示哪个页面
-                      if (!appState.isConfigured &&
-                          appState.currentPage == 'welcome') {
-                        currentPage = const WelcomePage();
-                      } else if (appState.currentPage == 'group_year') {
-                        currentPage = GroupYearPage(database: appState.databaseService);
-                      } else if (appState.currentPage == 'settings') {
-                        currentPage = const SettingsPage();
-                      } else if (appState.currentPage == 'data_management') {
-                        currentPage = const DataManagementPage();
-                      } else if (appState.currentPage == 'analytics') {
-                        currentPage = AnalyticsPage(
-                          databaseService: appState.databaseService,
-                        );
-                      } else if (appState.currentPage == 'timeline') {
-                        currentPage = ChatTimelinePage(
-                          databaseService: appState.databaseService,
-                        );
-                      } else if (appState.currentPage == 'export') {
-                        currentPage = const ChatExportPage();
-                      } else if (appState.isConfigured &&
-                          appState.currentPage == 'chat') {
-                        currentPage = const ChatPage();
-                      } else if (appState.currentPage ==
-                          'group_chat_analysis') {
-                        currentPage = const GroupChatAnalysisPage();
-                      } else {
-                        currentPage = const WelcomePage();
-                      }
+                            // 根据应用状态决定显示哪个页面
+                            if (!appState.isConfigured &&
+                                appState.currentPage == 'welcome') {
+                              currentPage = const WelcomePage();
+                            } else if (appState.currentPage == 'group_year') {
+                              currentPage = GroupYearPage(
+                                database: appState.databaseService,
+                              );
+                            } else if (appState.currentPage == 'settings') {
+                              currentPage = const SettingsPage();
+                            } else if (appState.currentPage ==
+                                'data_management') {
+                              currentPage = const DataManagementPage();
+                            } else if (appState.currentPage == 'analytics') {
+                              currentPage = AnalyticsPage(
+                                databaseService: appState.databaseService,
+                              );
+                            } else if (appState.currentPage == 'timeline') {
+                              currentPage = ChatTimelinePage(
+                                databaseService: appState.databaseService,
+                              );
+                            } else if (appState.currentPage == 'export') {
+                              currentPage = const ChatExportPage();
+                            } else if (appState.isConfigured &&
+                                appState.currentPage == 'chat') {
+                              currentPage = const ChatPage();
+                            } else {
+                              currentPage = const WelcomePage();
+                            }
 
-                      // 使用动画切换器实现平滑的页面过渡效果
-                      return AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 300),
-                        switchInCurve: Curves.easeOut,
-                        switchOutCurve: Curves.easeIn,
-                        child: KeyedSubtree(
-                          key: ValueKey<String>(appState.currentPage),
-                          child: currentPage,
+                            // 使用动画切换器实现平滑的页面过渡效果
+                            return AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 300),
+                              switchInCurve: Curves.easeOut,
+                              switchOutCurve: Curves.easeIn,
+                              child: KeyedSubtree(
+                                key: ValueKey<String>(appState.currentPage),
+                                child: currentPage,
+                              ),
+                            );
+                          },
                         ),
-                      );
-                    },
-                  ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
+            ),
           ),
           // 显示数据库解密进度的覆盖层
           const DecryptProgressOverlay(),

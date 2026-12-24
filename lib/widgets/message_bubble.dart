@@ -1,3 +1,4 @@
+import 'dustoria.dart';
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
@@ -218,7 +219,7 @@ class _MessageBubbleState extends State<MessageBubble> {
               child: SelectableText(
                 _cleanString(widget.senderDisplayName!),
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.primary,
+                  color: DustoriaColors.soft,
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
                 ),
@@ -270,7 +271,7 @@ class _MessageBubbleState extends State<MessageBubble> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primary,
+                  color: DustoriaColors.secondary,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: SelectableText(
@@ -504,7 +505,7 @@ class _MessageBubbleState extends State<MessageBubble> {
     if (!widget.isFromMe) {
       return Theme.of(context).colorScheme.surfaceContainerHighest;
     }
-    // 自己的消息颜色由 _buildFromMeLayout 固定为主色，这里仅用于他人消息
+    // 自己的消息颜色由 _buildFromMeLayout 固定为夜蓝色，这里仅用于他人消息
     return Theme.of(context).colorScheme.surfaceContainerHighest;
   }
 

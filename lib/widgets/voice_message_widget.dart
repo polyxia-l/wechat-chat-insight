@@ -1,3 +1,4 @@
+import 'dustoria.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:audioplayers/audioplayers.dart';
@@ -255,7 +256,7 @@ class _VoiceMessageWidgetState extends State<VoiceMessageWidget>
 
     final theme = Theme.of(context);
     final bubbleColor = widget.isFromMe
-        ? theme.colorScheme.primary
+        ? DustoriaColors.secondary
         : theme.colorScheme.surfaceContainerHighest;
     final textColor = widget.isFromMe
         ? Colors.white

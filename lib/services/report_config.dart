@@ -4,7 +4,17 @@ import 'group_year.dart';
 
 enum CoverStyle { classic, centered, stripe }
 
-enum ReportTheme { light, dark, ocean }
+enum ReportTheme {
+  starry;
+
+  // Legacy presets keep all non-theme fields. Never rewrite storage on read.
+  static ReportTheme parse(Object? id) {
+    if (id != null && id is! String) {
+      throw const FormatException('报告主题格式错误');
+    }
+    return starry;
+  }
+}
 
 class ReportConfig {
   final List<YearModule> order;
@@ -21,7 +31,7 @@ class ReportConfig {
     this.title = '',
     this.subtitle = '',
     this.cover = CoverStyle.classic,
-    this.theme = ReportTheme.light,
+    this.theme = ReportTheme.starry,
     this.trend = Bucket.month,
     this.heat = Bucket.day,
     this.top = 10,
@@ -82,7 +92,7 @@ class ReportConfig {
       title: json['title'] ?? '',
       subtitle: json['subtitle'] ?? '',
       cover: CoverStyle.values.byName(json['cover'] ?? 'classic'),
-      theme: ReportTheme.values.byName(json['theme'] ?? 'light'),
+      theme: ReportTheme.parse(json['theme']),
       top: p['ranking']?['top_n'] ?? 10,
       wordLimit: p['keywords']?['limit'] ?? 30,
       showTypes: p['total']?['show_types'] ?? true,

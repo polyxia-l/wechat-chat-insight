@@ -1,3 +1,4 @@
+import '../widgets/dustoria.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -9,7 +10,7 @@ import '../services/group_year.dart';
 import '../services/report_export.dart';
 import '../services/report_history.dart';
 
-const _accent = Color(0xff087d52);
+const _accent = DustoriaColors.gold;
 const _labels = ['年度消息总量', '年度活跃趋势', '消息数量排行榜', '年度活跃热力图', '年度关键词'];
 
 Future<bool> confirmReport(
@@ -109,7 +110,7 @@ class _ReportLibraryState extends State<ReportLibrary> {
     final selected = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['html'],
-      dialogTitle: '选择已保存的 EchoTrace HTML',
+      dialogTitle: '选择已保存的忆尘 Dustoria HTML',
     );
     final file = selected?.files.single.path;
     if (file != null) await select(file);
@@ -372,7 +373,7 @@ class _ReportLibraryState extends State<ReportLibrary> {
   Widget build(BuildContext context) => PopScope(
     canPop: !working,
     child: Dialog(
-      backgroundColor: Colors.white,
+      backgroundColor: DustoriaColors.raised,
       child: SizedBox(
         width: 640,
         height: 550,
@@ -436,12 +437,12 @@ class _ReportLibraryState extends State<ReportLibrary> {
               if (warning != null)
                 Text(
                   warning!,
-                  style: const TextStyle(color: Color(0xffa33428)),
+                  style: const TextStyle(color: DustoriaColors.error),
                 ),
               const Divider(),
               const Text(
                 '报告含群名、昵称和关键词，请注意分享范围。历史与配置仅保存在本机。',
-                style: TextStyle(fontSize: 13, color: Color(0xff49645a)),
+                style: TextStyle(fontSize: 13, color: DustoriaColors.muted),
               ),
             ],
           ),

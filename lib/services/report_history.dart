@@ -167,7 +167,7 @@ Future<Map<String, dynamic>> readSnapshot(String path, {String? digest}) async {
 
 String reportError(Object e) {
   if (e is StateError) return e.message;
-  if (e is FormatException) return '文件损坏或格式不受支持，请使用 EchoTrace 独立 HTML 报告。';
+  if (e is FormatException) return '文件损坏或格式不受支持，请使用忆尘 Dustoria 或原 EchoTrace 独立 HTML 报告。';
   if (e is FileSystemException) {
     return switch (e.osError?.errorCode) {
       2 || 3 => '路径不存在，请选择其他保存目录。',

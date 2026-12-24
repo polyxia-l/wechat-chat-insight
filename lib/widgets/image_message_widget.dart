@@ -1,3 +1,4 @@
+import 'dustoria.dart';
 import 'dart:async';
 import 'dart:collection';
 import 'dart:io';
@@ -402,7 +403,7 @@ class _ImageMessageWidgetState extends State<ImageMessageWidget> {
     final theme = Theme.of(context);
     final isFromMe = widget.isFromMe || widget.message.isSend == 1;
     final bubbleColor = isFromMe
-        ? theme.colorScheme.primary
+        ? DustoriaColors.secondary
         : theme.colorScheme.surfaceContainerHighest;
     final textColor = isFromMe ? Colors.white : theme.colorScheme.onSurface;
     final title = _isDecrypting ? '解密中…' : '解密并显示图片';

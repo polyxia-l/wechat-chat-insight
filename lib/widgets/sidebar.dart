@@ -1,3 +1,4 @@
+import 'dustoria.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -14,42 +15,13 @@ class Sidebar extends StatefulWidget {
   State<Sidebar> createState() => _SidebarState();
 }
 
-class _SidebarState extends State<Sidebar> with SingleTickerProviderStateMixin {
-  bool _isCollapsed = false;
-  late AnimationController _animationController;
-  late Animation<double> _widthAnimation;
-  bool _showContent = true; // 控制内容显示
+class _SidebarState extends State<Sidebar> {
+  bool? manual;
   String _version = '';
-
   @override
   void initState() {
     super.initState();
     _loadVersion();
-    _animationController = AnimationController(
-      duration: const Duration(milliseconds: 300),
-      vsync: this,
-    );
-
-    _widthAnimation = Tween<double>(begin: 220.0, end: 72.0).animate(
-      CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
-    );
-
-    // 监听动画进度，在适当时机切换内容显示
-    _animationController.addListener(() {
-      if (_animationController.value > 0.3 && _showContent && _isCollapsed) {
-        // 收起时，动画进行到30%就隐藏文字
-        setState(() {
-          _showContent = false;
-        });
-      } else if (_animationController.value < 0.7 &&
-          !_showContent &&
-          !_isCollapsed) {
-        // 展开时，动画进行到70%（从1到0.7）才显示文字
-        setState(() {
-          _showContent = true;
-        });
-      }
-    });
   }
 
   Future<void> _loadVersion() async {
@@ -61,23 +33,6 @@ class _SidebarState extends State<Sidebar> with SingleTickerProviderStateMixin {
     }
   }
 
-  @override
-  void dispose() {
-    _animationController.dispose();
-    super.dispose();
-  }
-
-  void _toggleSidebar() {
-    setState(() {
-      _isCollapsed = !_isCollapsed;
-      if (_isCollapsed) {
-        _animationController.forward();
-      } else {
-        _animationController.reverse();
-      }
-    });
-  }
-
   Future<_UnsavedSettingsChoice?> _confirmLeaveUnsavedSettings(
     BuildContext context,
   ) async {
@@ -85,10 +40,7 @@ class _SidebarState extends State<Sidebar> with SingleTickerProviderStateMixin {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('提示'),
-        content: const SizedBox(
-          width: 480,
-          child: Text('您修改完设置后还未保存'),
-        ),
+        content: const SizedBox(width: 480, child: Text('您修改完设置后还未保存')),
         actions: [
           TextButton(
             onPressed: () =>
@@ -96,10 +48,8 @@ class _SidebarState extends State<Sidebar> with SingleTickerProviderStateMixin {
             child: const Text('仍然离开'),
           ),
           ElevatedButton(
-            onPressed: () => Navigator.pop(
-              context,
-              _UnsavedSettingsChoice.save,
-            ),
+            onPressed: () =>
+                Navigator.pop(context, _UnsavedSettingsChoice.save),
             child: const Text('保存配置并退出'),
           ),
         ],
@@ -124,9 +74,7 @@ class _SidebarState extends State<Sidebar> with SingleTickerProviderStateMixin {
         appState.setCurrentPage(targetPage);
         return;
       }
-      final saved = await appState.requestSaveSettings(
-        exitPage: targetPage,
-      );
+      final saved = await appState.requestSaveSettings(exitPage: targetPage);
       if (!saved) {
         return;
       }
@@ -137,297 +85,197 @@ class _SidebarState extends State<Sidebar> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _widthAnimation,
-      builder: (context, child) {
-        return Container(
-          width: _widthAnimation.value,
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface,
-            border: Border(
-              right: BorderSide(
-                color: Theme.of(context).dividerTheme.color!,
-                width: 1,
-              ),
-            ),
-          ),
-          child: Column(
-            children: [
-              const SizedBox(height: 32),
-
-              // 标题（顶部，仅展开时显示）
-              if (_showContent) ...[
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
-                  child: Text(
-                    'EchoTrace',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: -0.5,
-                    ),
-                  ),
+    final state = context.watch<AppState>();
+    final w = MediaQuery.sizeOf(context).width;
+    final compact = manual ?? w < 1040;
+    final wide = w >= 1600
+        ? 240.0
+        : w >= 1200
+        ? 224.0
+        : 200.0;
+    final motion = !MediaQuery.disableAnimationsOf(context);
+    return AnimatedContainer(
+      duration: Duration(milliseconds: motion ? 200 : 0),
+      curve: Curves.easeInOut,
+      width: compact ? 72 : wide,
+      color: DustoriaColors.gutter,
+      padding: EdgeInsets.only(right: compact ? 8 : 10),
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final mini = c.maxWidth < 180, short = c.maxHeight < 660;
+          Widget item(String id, String label, IconData icon) {
+            final active = state.currentPage == id;
+            return Tooltip(
+              message: label,
+              child: AnimatedContainer(
+                duration: Duration(milliseconds: motion ? 140 : 0),
+                height: short ? 42 : 44,
+                margin: EdgeInsets.symmetric(
+                  horizontal: mini
+                      ? 8
+                      : wide == 200
+                      ? 10
+                      : 14,
                 ),
-                const SizedBox(height: 40),
-              ] else ...[
-                const SizedBox(height: 12),
-                // 收起时显示首字母
-                Container(
-                  width: 32,
-                  height: 32,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.primary.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    'E',
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.primary,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 18,
-                    ),
-                  ),
+                padding: const EdgeInsets.all(1),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(10),
+                  gradient: active
+                      ? const LinearGradient(
+                          colors: [Color(0x8af9dab2), Color(0x14f9dab2)],
+                        )
+                      : null,
                 ),
-                const SizedBox(height: 24),
-              ],
-
-              // 导航按钮
-              Expanded(
-                child: SingleChildScrollView(
-                  child: Consumer<AppState>(
-                    builder: (context, appState, child) {
-                      return Column(
+                child: Material(
+                  color: Colors.transparent,
+                  child: Ink(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(9),
+                      gradient: active
+                          ? const LinearGradient(
+                              colors: [
+                                Color(0xff534e60),
+                                Color(0xff393c52),
+                                Color(0xff2a3149),
+                              ],
+                            )
+                          : null,
+                    ),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(9),
+                      onTap: () =>
+                          unawaited(_handleNavigation(context, state, id)),
+                      child: Row(
+                        mainAxisAlignment: mini
+                            ? MainAxisAlignment.center
+                            : MainAxisAlignment.start,
                         children: [
-                          _SidebarButton(
-                            icon: Icons.chat_bubble_outline,
-                            label: '聊天记录',
-                            showLabel: _showContent,
-                            isSelected: appState.currentPage == 'chat',
-                            onTap: () => unawaited(
-                              _handleNavigation(context, appState, 'chat'),
-                            ),
+                          if (!mini) SizedBox(width: wide == 200 ? 14 : 20),
+                          Icon(
+                            icon,
+                            size: 22,
+                            color: active
+                                ? DustoriaColors.title
+                                : DustoriaColors.text,
                           ),
-                          _SidebarButton(
-                            icon: Icons.calendar_month_outlined,
-                            label: '群聊年报',
-                            showLabel: _showContent,
-                            isSelected: appState.currentPage == 'group_year',
-                            onTap: () => unawaited(
-                              _handleNavigation(context, appState, 'group_year'),
-                            ),
-                          ),
-                          _SidebarButton(
-                            icon: Icons.analytics_outlined,
-                            label: '数据分析',
-                            showLabel: _showContent,
-                            isSelected: appState.currentPage == 'analytics',
-                            onTap: () => unawaited(
-                              _handleNavigation(context, appState, 'analytics'),
-                            ),
-                          ),
-                          _SidebarButton(
-                            icon: Icons.groups_outlined,
-                            label: '群聊分析',
-                            showLabel: _showContent,
-                            isSelected:
-                                appState.currentPage == 'group_chat_analysis',
-                            onTap: () => unawaited(
-                              _handleNavigation(
-                                context,
-                                appState,
-                                'group_chat_analysis',
+                          if (!mini) ...[
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w500,
+                                  color: active
+                                      ? DustoriaColors.soft
+                                      : DustoriaColors.text,
+                                ),
                               ),
                             ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }
+
+          return DecoratedBox(
+            decoration: const BoxDecoration(gradient: DustoriaColors.nav),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                const Opacity(opacity: .17, child: NightSky()),
+                Column(
+                  children: [
+                    SizedBox(
+                      height: mini
+                          ? 80
+                          : short
+                          ? 96
+                          : 128,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          DustoriaMark(
+                            mini
+                                ? 36
+                                : short
+                                ? 54
+                                : 76,
                           ),
-                          _SidebarButton(
-                            icon: Icons.file_download_outlined,
-                            label: '导出记录',
-                            showLabel: _showContent,
-                            isSelected: appState.currentPage == 'export',
-                            onTap: () => unawaited(
-                              _handleNavigation(context, appState, 'export'),
+                          if (!mini) Wordmark(short || wide == 200 ? 17 : 20),
+                        ],
+                      ),
+                    ),
+                    const Divider(height: 1, indent: 18, endIndent: 18),
+                    Expanded(
+                      child: ListView(
+                        padding: EdgeInsets.only(top: short ? 7 : 15),
+                        children: [
+                          for (final entry in const [
+                            ('chat', '聊天记录', Icons.chat_bubble_outline),
+                            (
+                              'group_year',
+                              '群聊年报',
+                              Icons.calendar_month_outlined,
                             ),
-                          ),
-                          _SidebarButton(
-                            icon: Icons.folder_outlined,
-                            label: '数据管理',
-                            showLabel: _showContent,
-                            isSelected:
-                                appState.currentPage == 'data_management',
-                            onTap: () => unawaited(
-                              _handleNavigation(
-                                context,
-                                appState,
-                                'data_management',
+                            ('analytics', '数据分析', Icons.insert_chart_outlined),
+                            ('export', '导出记录', Icons.file_download_outlined),
+                            ('data_management', '数据管理', Icons.folder_outlined),
+                          ]) ...[
+                            item(entry.$1, entry.$2, entry.$3),
+                            SizedBox(height: short ? 6 : 11),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const Divider(height: 1, indent: 16, endIndent: 16),
+                    SizedBox(height: short ? 12 : 35),
+                    item('settings', '设置', Icons.settings_outlined),
+                    SizedBox(height: short ? 19 : 44),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (!mini) ...[
+                          const SizedBox(width: 24),
+                          Expanded(
+                            child: Text(
+                              _version,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: DustoriaColors.muted,
                               ),
                             ),
                           ),
                         ],
-                      );
-                    },
-                  ),
-                ),
-              ),
-
-              // 设置按钮（固定在底部）
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Consumer<AppState>(
-                  builder: (context, appState, child) {
-                    return _SidebarButton(
-                      icon: Icons.settings_outlined,
-                      label: '设置',
-                      showLabel: _showContent,
-                      isSelected: appState.currentPage == 'settings',
-                      onTap: () => unawaited(
-                        _handleNavigation(context, appState, 'settings'),
-                      ),
-                    );
-                  },
-                ),
-              ),
-
-              // 版本信息和折叠按钮
-              Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: _showContent ? 24 : 12,
-                  vertical: 24,
-                ),
-                child: Row(
-                  mainAxisAlignment: _showContent
-                      ? MainAxisAlignment.spaceBetween
-                      : MainAxisAlignment.center,
-                  children: [
-                    if (_showContent)
-                      Expanded(
-                        child: Text(
-                          _version,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurface.withValues(alpha: 0.4),
-                              ),
-                        ),
-                      ),
-                    Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: _toggleSidebar,
-                        borderRadius: BorderRadius.circular(8),
-                        child: Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.surfaceContainerLow,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: Theme.of(context).dividerTheme.color!,
+                        IconButton(
+                          tooltip: compact ? '展开导航 $_version' : '折叠导航',
+                          onPressed: () => setState(() => manual = !compact),
+                          icon: Icon(
+                            compact ? Icons.chevron_right : Icons.chevron_left,
+                          ),
+                          style: IconButton.styleFrom(
+                            side: const BorderSide(color: Color(0x44f9dab2)),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
                             ),
                           ),
-                          child: Icon(
-                            _isCollapsed
-                                ? Icons.chevron_right
-                                : Icons.chevron_left,
-                            size: 16,
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.onSurface.withValues(alpha: 0.6),
-                          ),
                         ),
-                      ),
+                        if (!mini) const SizedBox(width: 16),
+                      ],
                     ),
+                    SizedBox(height: short ? 12 : 22),
                   ],
                 ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-/// 侧边栏按钮
-class _SidebarButton extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final bool showLabel;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  const _SidebarButton({
-    required this.icon,
-    required this.label,
-    required this.showLabel,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: showLabel ? 16 : 12,
-        vertical: 4,
-      ),
-      child: Material(
-        color: isSelected
-            ? colorScheme.primary.withValues(alpha: 0.08)
-            : Colors.transparent,
-        borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(12),
-          hoverColor: colorScheme.primary.withValues(alpha: 0.04),
-          child: Container(
-            width: double.infinity,
-            padding: EdgeInsets.symmetric(
-              horizontal: showLabel ? 16 : 0,
-              vertical: 12,
-            ),
-            child: Row(
-              mainAxisAlignment: showLabel
-                  ? MainAxisAlignment.start
-                  : MainAxisAlignment.center,
-              children: [
-                Icon(
-                  icon,
-                  size: 22,
-                  color: isSelected
-                      ? colorScheme.primary
-                      : colorScheme.onSurface.withValues(alpha: 0.6),
-                ),
-                if (showLabel) ...[
-                  const SizedBox(width: 12),
-                  Flexible(
-                    child: Text(
-                      label,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: isSelected
-                            ? colorScheme.primary
-                            : colorScheme.onSurface.withValues(alpha: 0.8),
-                        fontWeight: isSelected
-                            ? FontWeight.w600
-                            : FontWeight.normal,
-                      ),
-                    ),
-                  ),
-                ],
               ],
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }

@@ -1,3 +1,4 @@
+import '../widgets/dustoria.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
@@ -1756,21 +1757,21 @@ class _DataManagementPageState extends State<DataManagementPage> {
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: _borderColor),
               ),
-              child: Icon(icon, size: 40, color: Colors.grey.shade500),
+              child: Icon(icon, size: 40, color: DustoriaColors.muted),
             ),
             const SizedBox(height: 20),
             Text(
               title,
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: Colors.grey.shade800,
+                    color: DustoriaColors.detail,
                   ),
             ),
             const SizedBox(height: 8),
             Text(
               subtitle,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Colors.grey.shade600,
+                    color: DustoriaColors.muted,
                   ),
               textAlign: TextAlign.center,
             ),
@@ -1914,7 +1915,7 @@ class _DataManagementPageState extends State<DataManagementPage> {
                         message,
                         key: ValueKey<String>('message-$message'),
                         style: TextStyle(
-                          color: Colors.grey.shade600,
+                          color: DustoriaColors.muted,
                           fontSize: 12,
                         ),
                         maxLines: 1,
@@ -1952,14 +1953,14 @@ class _DataManagementPageState extends State<DataManagementPage> {
               Text(
                 '$completed / $total',
                 style: TextStyle(
-                  color: Colors.grey.shade600,
+                  color: DustoriaColors.muted,
                   fontSize: 12,
                 ),
               ),
               Text(
                 '剩余 ${total - completed}',
                 style: TextStyle(
-                  color: Colors.grey.shade600,
+                  color: DustoriaColors.muted,
                   fontSize: 12,
                 ),
               ),
@@ -2135,7 +2136,7 @@ class _DataManagementPageState extends State<DataManagementPage> {
                       : '已找到 ${_databaseFiles.length} 个数据库',
                   style: TextStyle(
                     fontSize: 12,
-                    color: Colors.grey.shade600,
+                    color: DustoriaColors.muted,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -2183,7 +2184,7 @@ class _DataManagementPageState extends State<DataManagementPage> {
                 label: Text(_isDecrypting ? '解密中...' : '批量解密'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _primaryColor,
-                  foregroundColor: Colors.white,
+                  foregroundColor: DustoriaColors.surface,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
@@ -2292,7 +2293,7 @@ class _DataManagementPageState extends State<DataManagementPage> {
                 file.isDecrypted
                     ? Icons.check_circle_rounded
                     : Icons.storage_rounded,
-                color: file.isDecrypted ? _primaryColor : Colors.grey.shade600,
+                color: file.isDecrypted ? _primaryColor : DustoriaColors.muted,
                 size: 22,
               ),
             ),
@@ -2311,14 +2312,14 @@ class _DataManagementPageState extends State<DataManagementPage> {
                   Text(
                     '账号: ${file.wxidName}',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Colors.grey.shade600,
+                          color: DustoriaColors.muted,
                         ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     '大小: ${_formatFileSize(file.fileSize)}',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Colors.grey.shade600,
+                          color: DustoriaColors.muted,
                         ),
                   ),
                   ValueListenableBuilder<double>(
@@ -2485,7 +2486,7 @@ class _DataManagementPageState extends State<DataManagementPage> {
                       snapshot.data!,
                       style: TextStyle(
                         fontSize: 12,
-                        color: Colors.grey.shade600,
+                        color: DustoriaColors.muted,
                         fontWeight: FontWeight.w500,
                       ),
                     );
@@ -2545,7 +2546,7 @@ class _DataManagementPageState extends State<DataManagementPage> {
                 label: Text(_isDecryptingImages ? '解密中...' : '批量解密'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _primaryColor,
-                  foregroundColor: Colors.white,
+                  foregroundColor: DustoriaColors.surface,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
@@ -2599,7 +2600,7 @@ class _DataManagementPageState extends State<DataManagementPage> {
                       Text(
                         '这可能需要一些时间，请稍候',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Colors.grey.shade600,
+                          color: DustoriaColors.muted,
                         ),
                       ),
                     ],
@@ -2622,7 +2623,7 @@ class _DataManagementPageState extends State<DataManagementPage> {
                           child: Icon(
                             Icons.image_not_supported,
                             size: 36,
-                            color: Colors.grey.shade500,
+                            color: DustoriaColors.muted,
                           ),
                         ),
                         const SizedBox(height: 16),
@@ -2630,7 +2631,7 @@ class _DataManagementPageState extends State<DataManagementPage> {
                           '未找到图片文件',
                           style: Theme.of(context).textTheme.titleLarge
                               ?.copyWith(
-                                color: Colors.grey.shade800,
+                                color: DustoriaColors.detail,
                               ),
                         ),
                         const SizedBox(height: 16),
@@ -2674,7 +2675,7 @@ class _DataManagementPageState extends State<DataManagementPage> {
                                 '💡 建议：点击刷新按钮重新扫描，或在设置中重新选择微信数据目录',
                                 style: Theme.of(context).textTheme.bodySmall
                                     ?.copyWith(
-                                      color: Colors.grey.shade600,
+                                      color: DustoriaColors.muted,
                                       height: 1.5,
                                     ),
                               ),
@@ -2802,9 +2803,9 @@ class _DataManagementPageState extends State<DataManagementPage> {
                             activeColor: _primaryColor,
                             activeTrackColor:
                                 _primaryColor.withValues(alpha: 0.25),
-                            inactiveThumbColor: Colors.grey.shade400,
+                            inactiveThumbColor: DustoriaColors.muted,
                             inactiveTrackColor:
-                                Colors.grey.shade300.withValues(alpha: 0.6),
+                                DustoriaColors.muted.withValues(alpha: 0.6),
                           ),
                         ),
                         const SizedBox(width: 4),
@@ -2813,7 +2814,7 @@ class _DataManagementPageState extends State<DataManagementPage> {
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w500,
-                            color: Colors.grey.shade700,
+                            color: DustoriaColors.detail,
                           ),
                         ),
                       ],
@@ -2852,7 +2853,7 @@ class _DataManagementPageState extends State<DataManagementPage> {
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
-                      color: Colors.grey.shade700,
+                      color: DustoriaColors.detail,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -2899,7 +2900,7 @@ class _DataManagementPageState extends State<DataManagementPage> {
                                 fontWeight: FontWeight.w600,
                                 color: isSelected
                                     ? _primaryColor
-                                    : Colors.grey.shade700,
+                                    : DustoriaColors.detail,
                               ),
                             ),
                           ),
@@ -2984,7 +2985,7 @@ class _DataManagementPageState extends State<DataManagementPage> {
                               ? Icons.done_all_rounded
                               : Icons.image_search_rounded,
                           size: 48,
-                          color: Colors.grey.shade500,
+                          color: DustoriaColors.muted,
                         ),
                       ),
                       const SizedBox(height: 20),
@@ -2993,7 +2994,7 @@ class _DataManagementPageState extends State<DataManagementPage> {
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
-                          color: Colors.grey.shade800,
+                          color: DustoriaColors.detail,
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -3005,7 +3006,7 @@ class _DataManagementPageState extends State<DataManagementPage> {
                             : '点击刷新按钮重新扫描，或检查微信数据目录是否正确',
                         style: TextStyle(
                           fontSize: 13,
-                          color: Colors.grey.shade600,
+                          color: DustoriaColors.muted,
                         ),
                       ),
                     ],
@@ -3078,7 +3079,7 @@ class _DataManagementPageState extends State<DataManagementPage> {
                         : Icons.image_outlined,
                     color: imageFile.isDecrypted
                         ? _primaryColor
-                        : Colors.grey.shade500,
+                        : DustoriaColors.muted,
                     size: 20,
                   ),
                 ),
@@ -3124,7 +3125,7 @@ class _DataManagementPageState extends State<DataManagementPage> {
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w500,
-                                color: Colors.grey.shade800,
+                                color: DustoriaColors.detail,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -3137,7 +3138,7 @@ class _DataManagementPageState extends State<DataManagementPage> {
                         '${_formatFileSize(imageFile.fileSize)} • V${imageFile.version == 0 ? 3 : 4}',
                         style: TextStyle(
                           fontSize: 12,
-                          color: Colors.grey.shade500,
+                          color: DustoriaColors.muted,
                         ),
                       ),
                     ],
@@ -3167,7 +3168,7 @@ class _DataManagementPageState extends State<DataManagementPage> {
                 else
                   Icon(
                     Icons.chevron_right_rounded,
-                    color: Colors.grey.shade400,
+                    color: DustoriaColors.muted,
                     size: 20,
                   ),
               ],
@@ -3219,7 +3220,7 @@ class _SectionTab extends StatelessWidget {
             fontWeight: FontWeight.w600,
             color: isSelected
                 ? accentColor
-                : Colors.grey.shade600,
+                : DustoriaColors.muted,
           ),
         ),
       ),

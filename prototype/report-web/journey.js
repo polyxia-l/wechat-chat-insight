@@ -1,7 +1,7 @@
 function render(r){
  render.cancel?.()
  if(r.schema_version!=='1.0'||!r.sections?.length||r.sections.some(s=>!Object.hasOwn(names,s.id)))throw Error('不支持的报告格式')
- root.dataset.theme=r.theme
+ root.dataset.theme='starry'
  root.dataset.cover=r.cover
  const start=Date.parse(r.range?.start||r.year+'-01-01'),end=Date.parse(r.range?.end||r.year+'-12-31')
  const period=(iso(start)+' — '+iso(end)).replaceAll('-','.')
@@ -101,7 +101,7 @@ function render(r){
    <p>感谢你，让这些平凡的日子有了回响。</p>
    <p>那些说过的话、分享过的快乐、偶尔的争论，以及无数个看似普通的瞬间，都已经成为这段共同记忆的一部分。</p>
    <p>愿下一段旅程，我们依然有话可说。</p>
-   <strong>EchoTrace · 记录每一段共同的时光</strong>
+   <strong>忆尘 Dustoria · 记录每一段共同的时光</strong>
    </div>
    <div class="exits"><a href="#contents">返回目录</a><button id="again">重新探索</button><a href="#cover">返回报告首页</a></div>
    </section>`
@@ -134,7 +134,7 @@ function render(r){
    if(!handoff)restoreFocus()
    main.classList.remove('away')
    main.firstElementChild.classList.add('enter')
-   document.title=(reading?title(id):id==='end'?'写给我们的信':id==='contents'?'气泡探索':r.title)+' · EchoTrace'
+   document.title=(reading?title(id):id==='end'?'写给我们的信':id==='contents'?'气泡探索':r.title)+' · 忆尘 Dustoria'
    if(!handoff){busy=false;return}
    const active=handoff
    const finish=()=>{

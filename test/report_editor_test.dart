@@ -37,7 +37,7 @@ void main() {
     await tap(find.byType(Checkbox).last);
     expect(handles, findsNWidgets(4));
     await tester.enterText(find.byType(TextField).first, '读书会手记');
-    await tap(find.text('海蓝'));
+    expect(find.text('Dustoria Starry｜忆尘星空主题'), findsOneWidget);
     await tap(find.text('经典'));
     await tap(find.text('居中').last);
     await tap(find.text('保存方案'));
@@ -48,7 +48,7 @@ void main() {
     expect(saved.order.first, YearModule.trend);
     expect(saved.order, isNot(contains(YearModule.keywords)));
     expect(saved.title, '读书会手记');
-    expect(saved.theme, ReportTheme.ocean);
+    expect(saved.theme, ReportTheme.starry);
     expect(saved.cover, CoverStyle.centered);
     await store.setDefault('自定义');
     await tester.pumpWidget(const SizedBox());

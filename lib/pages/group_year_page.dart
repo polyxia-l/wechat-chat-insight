@@ -1,3 +1,5 @@
+import '../services/report_avatars.dart';
+import '../widgets/dustoria.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
@@ -14,7 +16,7 @@ import '../services/report_config.dart';
 
 const labels = ['年度消息总量', '年度活跃趋势', '消息数量排行榜', '年度活跃热力图', '年度关键词'];
 const units = ['月', '周', '日', '小时', '星期'];
-const green = Color(0xff078956);
+const green = DustoriaColors.gold;
 const icons = [
   Icons.forum_outlined,
   Icons.show_chart,
@@ -229,7 +231,7 @@ class _GroupYearPageState extends State<GroupYearPage> {
 
   final title = TextEditingController();
   final subtitle = TextEditingController();
-  ReportTheme theme = ReportTheme.light;
+  ReportTheme theme = ReportTheme.starry;
   CoverStyle cover = CoverStyle.classic;
   ReportPresets? library;
   String? active;
@@ -372,12 +374,12 @@ class _GroupYearPageState extends State<GroupYearPage> {
     }
   }
 
-  static const ink = Color(0xff142f29),
-      muted = Color(0xff536c63),
-      forest = Color(0xff006b43),
-      mint = Color(0xffe2f5ea),
-      line = Color(0xffdbe6df),
-      danger = Color(0xffb42318);
+  static const ink = DustoriaColors.text,
+      muted = DustoriaColors.muted,
+      forest = DustoriaColors.title,
+      mint = DustoriaColors.secondary,
+      line = DustoriaColors.line,
+      danger = DustoriaColors.error;
   static const descriptions = [
     '总数、日均、月均、活跃天数',
     '按时间统计消息',
@@ -431,7 +433,7 @@ class _GroupYearPageState extends State<GroupYearPage> {
       MediaQuery.sizeOf(context).height < 650 ? min(12.0, pad) : pad,
     ),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: DustoriaColors.raised,
       border: Border.all(color: line),
       borderRadius: BorderRadius.circular(16),
     ),
@@ -478,7 +480,10 @@ class _GroupYearPageState extends State<GroupYearPage> {
     alignment: Alignment.center,
     decoration: const BoxDecoration(shape: BoxShape.circle, color: forest),
     child: FittedBox(
-      child: Text(text, style: style(13, bold: true, color: Colors.white)),
+      child: Text(
+        text,
+        style: style(13, bold: true, color: DustoriaColors.surface),
+      ),
     ),
   );
   Widget section(int n, String text, String note, Widget child) => Column(
@@ -515,10 +520,10 @@ class _GroupYearPageState extends State<GroupYearPage> {
     style: OutlinedButton.styleFrom(
       visualDensity: VisualDensity.standard,
       textStyle: style(14, bold: true),
-      backgroundColor: tint ? mint : Colors.white,
+      backgroundColor: tint ? mint : DustoriaColors.raised,
       foregroundColor: forest,
       disabledForegroundColor: muted,
-      side: BorderSide(color: tint ? const Color(0xffb4e1c9) : line),
+      side: BorderSide(color: tint ? DustoriaColors.gold : line),
       minimumSize: const Size(110, 40),
       padding: const EdgeInsets.symmetric(horizontal: 12),
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -586,7 +591,7 @@ class _GroupYearPageState extends State<GroupYearPage> {
               padding: const EdgeInsets.symmetric(horizontal: 10),
               constraints: const BoxConstraints(minHeight: 40, maxWidth: 165),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: DustoriaColors.surface,
                 borderRadius: BorderRadius.circular(9),
                 border: Border.all(color: line),
               ),
@@ -669,9 +674,9 @@ class _GroupYearPageState extends State<GroupYearPage> {
     constraints: const BoxConstraints(minHeight: 40),
     padding: const EdgeInsets.symmetric(horizontal: 10),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: DustoriaColors.raised,
       borderRadius: BorderRadius.circular(8),
-      border: Border.all(color: const Color(0xffa5b8ae)),
+      border: Border.all(color: DustoriaColors.secondary),
     ),
     child: DropdownButtonHideUnderline(
       child: DropdownButton<T>(
@@ -787,7 +792,7 @@ class _GroupYearPageState extends State<GroupYearPage> {
     selected: checked,
     button: true,
     child: Material(
-      color: checked ? mint : Colors.white,
+      color: checked ? mint : DustoriaColors.raised,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(8),
         side: BorderSide(color: checked ? green : line),
@@ -809,7 +814,7 @@ class _GroupYearPageState extends State<GroupYearPage> {
                   decoration: BoxDecoration(
                     color: swatch,
                     shape: BoxShape.circle,
-                    border: Border.all(color: const Color(0xffb9ccc4)),
+                    border: Border.all(color: DustoriaColors.secondary),
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -880,7 +885,7 @@ class _GroupYearPageState extends State<GroupYearPage> {
                                           backgroundColor: green,
                                           child: Icon(
                                             Icons.check,
-                                            color: Colors.white,
+                                            color: DustoriaColors.surface,
                                             size: 14,
                                           ),
                                         ),
@@ -908,21 +913,19 @@ class _GroupYearPageState extends State<GroupYearPage> {
           ),
           label(
             '报告主题',
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+            const Row(
               children: [
-                for (final v in ReportTheme.values)
-                  choice(
-                    ['浅色', '深色', '海蓝'][v.index],
-                    v == theme,
-                    () => change(() => theme = v),
-                    swatch: const [
-                      Color(0xfff9f8f3),
-                      Color(0xff152f3d),
-                      Color(0xff5eb8e7),
-                    ][v.index],
+                DustoriaMark(32),
+                SizedBox(width: 10),
+                Flexible(
+                  child: Text(
+                    'Dustoria Starry｜忆尘星空主题',
+                    style: TextStyle(
+                      color: DustoriaColors.title,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
+                ),
               ],
             ),
           ),
@@ -937,86 +940,83 @@ class _GroupYearPageState extends State<GroupYearPage> {
       : Duration(milliseconds: ms);
   Widget sample(CoverStyle v, bool mini) {
     final centered = v == CoverStyle.centered, stripe = v == CoverStyle.stripe;
-    final paper = const [
-      Color(0xfff9f8f3),
-      Color(0xff101e27),
-      Color(0xffeff8ff),
-    ][theme.index];
-    final accent = const [
-      Color(0xff078555),
-      Color(0xff58eca1),
-      Color(0xff075f9a),
-    ][theme.index];
-    final text = stripe
-        ? paper
-        : const [ink, Color(0xffeffbf4), Color(0xff102f50)][theme.index];
+    const paper = Color(0xff0b1329),
+        accent = Color(0xfff9dab2),
+        text = Color(0xfff0e4d1);
     final align = centered ? TextAlign.center : TextAlign.left;
     return ClipRRect(
       borderRadius: BorderRadius.circular(mini ? 6 : 12),
-      child: CustomPaint(
-        painter: _Landscape(paper, accent, v),
-        child: LayoutBuilder(
-          builder: (_, b) => Container(
-            constraints: BoxConstraints(minHeight: b.maxWidth * 9 / 16),
-            alignment: centered ? Alignment.topCenter : Alignment.centerLeft,
-            padding: EdgeInsets.fromLTRB(
-              mini ? 7 : 14,
-              mini ? 8 : 14,
-              mini ? 7 : 14,
-              mini ? 10 : 36,
-            ),
-            child: FractionallySizedBox(
-              widthFactor: centered ? 0.93 : .68,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: centered
-                    ? CrossAxisAlignment.center
-                    : CrossAxisAlignment.start,
-                children: mini
-                    ? [
-                        for (final w in [.42, .84, .64])
-                          FractionallySizedBox(
-                            widthFactor: w,
-                            child: Container(
-                              height: 3,
-                              margin: const EdgeInsets.only(bottom: 3),
-                              color: text.withValues(
-                                alpha: w == .84 ? 0.9 : .48,
+      child: Stack(
+        children: [
+          const Positioned.fill(child: NightSky()),
+          CustomPaint(
+            painter: _Landscape(paper, accent, v),
+            child: LayoutBuilder(
+              builder: (_, b) => Container(
+                constraints: BoxConstraints(minHeight: b.maxWidth * 9 / 16),
+                alignment: centered
+                    ? Alignment.topCenter
+                    : Alignment.centerLeft,
+                padding: EdgeInsets.fromLTRB(
+                  mini ? 7 : 14,
+                  mini ? 8 : 14,
+                  mini ? 7 : 14,
+                  mini ? 10 : 36,
+                ),
+                child: FractionallySizedBox(
+                  widthFactor: centered ? 0.93 : .68,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: centered
+                        ? CrossAxisAlignment.center
+                        : CrossAxisAlignment.start,
+                    children: mini
+                        ? [
+                            for (final w in [.42, .84, .64])
+                              FractionallySizedBox(
+                                widthFactor: w,
+                                child: Container(
+                                  height: 3,
+                                  margin: const EdgeInsets.only(bottom: 3),
+                                  color: text.withValues(
+                                    alpha: w == .84 ? 0.9 : .48,
+                                  ),
+                                ),
+                              ),
+                          ]
+                        : [
+                            Text(
+                              '$displayGroup · ${wholeYear ? start.year : period}',
+                              textAlign: align,
+                              style: style(
+                                12,
+                                color: stripe ? text : accent,
+                                bold: true,
                               ),
                             ),
-                          ),
-                      ]
-                    : [
-                        Text(
-                          '$displayGroup · ${wholeYear ? start.year : period}',
-                          textAlign: align,
-                          style: style(
-                            12,
-                            color: stripe ? text : accent,
-                            bold: true,
-                          ),
-                        ),
-                        const SizedBox(height: 7),
-                        Text(
-                          title.text.trim().isEmpty
-                              ? titleHint
-                              : title.text.trim(),
-                          textAlign: align,
-                          style: style(18, color: text, bold: true),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          subtitle.text.trim().isEmpty
-                              ? subtitleHint
-                              : subtitle.text.trim(),
-                          textAlign: align,
-                          style: style(13, color: text),
-                        ),
-                      ],
+                            const SizedBox(height: 7),
+                            Text(
+                              title.text.trim().isEmpty
+                                  ? titleHint
+                                  : title.text.trim(),
+                              textAlign: align,
+                              style: style(18, color: text, bold: true),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              subtitle.text.trim().isEmpty
+                                  ? subtitleHint
+                                  : subtitle.text.trim(),
+                              textAlign: align,
+                              style: style(13, color: text),
+                            ),
+                          ],
+                  ),
+                ),
               ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -1114,7 +1114,7 @@ class _GroupYearPageState extends State<GroupYearPage> {
         shadowColor: green.withValues(alpha: .28),
         borderRadius: BorderRadius.circular(12),
         clipBehavior: Clip.antiAlias,
-        color: const Color(0xfff3faf6),
+        color: DustoriaColors.base,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14),
           child: Row(
@@ -1138,7 +1138,7 @@ class _GroupYearPageState extends State<GroupYearPage> {
             open = expanded == m && enabled;
         return Material(
           key: ValueKey(m),
-          color: open ? const Color(0xfff3faf6) : Colors.white,
+          color: open ? DustoriaColors.base : DustoriaColors.raised,
           child: preview
               ? Container(
                   constraints: BoxConstraints(
@@ -1353,9 +1353,9 @@ class _GroupYearPageState extends State<GroupYearPage> {
       style: FilledButton.styleFrom(
         visualDensity: VisualDensity.standard,
         backgroundColor: forest,
-        foregroundColor: Colors.white,
-        disabledBackgroundColor: const Color(0xffe9efeb),
-        disabledForegroundColor: const Color(0xff64736b),
+        foregroundColor: DustoriaColors.surface,
+        disabledBackgroundColor: DustoriaColors.secondary,
+        disabledForegroundColor: DustoriaColors.muted,
         minimumSize: const Size(0, 48),
         padding: const EdgeInsets.symmetric(horizontal: 12),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -1373,9 +1373,9 @@ class _GroupYearPageState extends State<GroupYearPage> {
       children: [
         if (!narrow) ...[
           const Divider(color: line, height: 16),
-          caption('报告包含群名、成员昵称及所选统计，分享前请核对。'),
+          caption('报告包含群名、成员昵称、头像及所选统计，分享前请核对。'),
         ],
-        if (narrow) caption('报告包含群名、成员昵称及所选统计，分享前请核对。'),
+        if (narrow) caption('报告包含群名、成员昵称、头像及所选统计，分享前请核对。'),
         if (busy) const LinearProgressIndicator(),
         if (notice != null)
           SelectableText(
@@ -1576,7 +1576,21 @@ class _GroupYearPageState extends State<GroupYearPage> {
         }
       }
       if (db.dbPath != source) throw StateError('连接已变化，请重新加载。');
-      document = GroupHtml.document(config, data, group, names);
+      final avatars = selected.contains(YearModule.ranking)
+          ? await ReportAvatars.load(
+              db,
+              data.ordered(data.members, config.top).map((e) => e.key).toList(),
+            )
+          : const <String, String>{};
+      if (!mounted) return;
+      if (db.dbPath != source) throw StateError('连接已变化，请重新加载。');
+      document = GroupHtml.document(
+        config,
+        data,
+        group,
+        names,
+        avatars: avatars,
+      );
       report = data;
       notice = null;
     } on FormatException catch (e) {
@@ -1744,12 +1758,45 @@ class _GroupYearPageState extends State<GroupYearPage> {
         return chart(data, heat, true);
       case YearModule.ranking:
         final leaders = data.ordered(data.members, int.parse(limit.text));
+        final section = (document!['sections'] as List).firstWhere(
+          (s) => s['id'] == 'ranking',
+        );
+        final items = section['data']['items'] as List;
+        final photos = section['data']['avatars'] as List? ?? const [];
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            for (final (i, e) in leaders.indexed)
-              Text(
-                '${i + 1}.  ${names[e.key] ?? e.key}    ${e.value} 条    ${(100 * e.value / data.total).toStringAsFixed(2)}%',
+            for (final item in items)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 16,
+                      backgroundColor: const Color(0xff35496a),
+                      foregroundImage: item['avatar'] == null
+                          ? null
+                          : MemoryImage(
+                              base64Decode(
+                                (photos[item['avatar']] as String)
+                                    .split(',')
+                                    .last,
+                              ),
+                            ),
+                      child: const Icon(
+                        Icons.person,
+                        size: 20,
+                        color: Color(0xffdce4ef),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        '${item["name"]}    ${item["count"]} 条    ${(100 * item["share"]).toStringAsFixed(2)}%',
+                      ),
+                    ),
+                  ],
+                ),
               ),
             Text(
               '其他成员 ${data.total - data.unknown - leaders.fold<int>(0, (s, e) => s + e.value)} 条 · 未知身份 ${data.unknown} 条 · 已核对总量',
@@ -1854,19 +1901,19 @@ class _GroupYearPageState extends State<GroupYearPage> {
       borderSide: BorderSide(color: c, width: w),
     );
     final local = Theme.of(context).copyWith(
-      hoverColor: const Color(0xffeff8f2),
+      hoverColor: DustoriaColors.hover,
       splashColor: mint,
-      highlightColor: const Color(0xffd4eedf),
+      highlightColor: DustoriaColors.selected,
       inputDecorationTheme: InputDecorationThemeData(
         isDense: true,
         constraints: const BoxConstraints(minHeight: 40),
         filled: true,
-        fillColor: Colors.white,
+        fillColor: DustoriaColors.base,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 12,
           vertical: 11,
         ),
-        enabledBorder: border(const Color(0xffa5b8ae)),
+        enabledBorder: border(DustoriaColors.secondary),
         focusedBorder: border(green, 2),
         errorBorder: border(danger),
         focusedErrorBorder: border(danger, 2),
@@ -1876,7 +1923,7 @@ class _GroupYearPageState extends State<GroupYearPage> {
     return Theme(
       data: local,
       child: Material(
-        color: const Color(0xfff5f9f6),
+        color: DustoriaColors.surface,
         child: DefaultTextStyle(
           style: style(14),
           child: IgnorePointer(
@@ -1984,61 +2031,24 @@ class _Landscape extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
     final p = Paint();
-    canvas.drawRect(
-      Offset.zero & size,
-      p
-        ..shader = LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [paper, Color.lerp(paper, accent, .18)!],
-        ).createShader(Offset.zero & size),
-    );
-    p.shader = null;
     canvas.save();
     canvas.scale(w / 300, h / 170);
-    canvas.drawCircle(
-      const Offset(251, 107),
-      21,
-      p..color = const Color(0xffffd47c),
-    );
-    for (final i in [0, 1, 2]) {
-      final y = 110 + i * 17.0;
-      canvas.drawPath(
-        Path()
-          ..moveTo(0, y + 18)
-          ..quadraticBezierTo(58, y - 14, 137, y + 14)
-          ..cubicTo(207, y + 38, 240, y - 38, 300, y - 12)
-          ..lineTo(300, 170)
-          ..lineTo(0, 170)
-          ..close(),
-        p..color = Color.lerp(paper, accent, [.21, .43, .75][i])!,
-      );
-    }
-    canvas.drawPath(
-      Path()
-        ..moveTo(215, 170)
-        ..quadraticBezierTo(260, 149, 232, 140)
-        ..quadraticBezierTo(207, 131, 250, 119)
-        ..quadraticBezierTo(217, 131, 240, 140)
-        ..quadraticBezierTo(272, 154, 244, 170)
-        ..close(),
-      p..color = const Color(0xfffff6d6),
+    canvas.drawRect(
+      const Rect.fromLTWH(0, 0, 300, 170),
+      p..color = paper.withValues(alpha: .42),
     );
     if (cover == CoverStyle.stripe) {
-      canvas.drawPath(
-        Path()
-          ..lineTo(168, 0)
-          ..quadraticBezierTo(275, 76, 175, 143)
-          ..lineTo(0, 143)
-          ..close(),
-        p..color = accent,
+      canvas.drawRect(
+        const Rect.fromLTWH(0, 0, 202, 170),
+        p..color = paper.withValues(alpha: .7),
       );
+      canvas.drawRect(const Rect.fromLTWH(202, 0, 2, 170), p..color = accent);
     }
     canvas.translate(
-      cover == CoverStyle.centered ? 234 : 211,
-      cover == CoverStyle.centered ? 108 : 31,
+      cover == CoverStyle.centered ? 234 : 220,
+      cover == CoverStyle.centered ? 108 : 78,
     );
-    if (cover == CoverStyle.centered) canvas.scale(.7);
+    canvas.scale(.74);
     canvas.drawPath(
       Path()
         ..moveTo(0, 15)

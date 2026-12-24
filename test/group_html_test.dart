@@ -26,7 +26,7 @@ void main() {
         title: '中文 " </script><b>&',
         modules: [YearModule.keywords, YearModule.calendar],
         heat: Bucket.weekday,
-        theme: ReportTheme.dark,
+        theme: ReportTheme.starry,
         cover: CoverStyle.stripe,
         excluded: ['private'],
       );
@@ -35,8 +35,15 @@ void main() {
       expect(d['range']['end'], '2024-02-29');
       expect(d['sections'].map((e) => e['id']), ['keywords', 'calendar']);
       expect(d['sections'][1]['data']['series']['day'], List.filled(29, 0));
-      expect(d['theme'], 'dark');
+      expect(d['theme'], 'starry');
       expect(d['cover'], 'stripe');
+      for (final theme in ['light', 'dark', 'ocean']) {
+        final snapshot = {...d, 'theme': theme};
+        final rebuilt = await GroupHtml.build(snapshot);
+        final json = rebuilt.split('id="report">').last.split('</script>').first;
+        expect(jsonDecode(json), d);
+        expect(snapshot['theme'], theme);
+      }
       final html = await GroupHtml.build(d);
       final payload = html.split('id="report">').last.split('</script>').first;
       expect(jsonDecode(payload)['title'], config.title);
@@ -114,7 +121,7 @@ void main() {
       );
       final change = ReportConfig(
         modules: YearModule.values.reversed,
-        theme: ReportTheme.ocean,
+        theme: ReportTheme.starry,
         title: '新标题',
         trend: Bucket.hour,
         top: 1,

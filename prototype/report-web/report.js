@@ -17,10 +17,22 @@ function total(el,d,c){
  <div class="metrics">${[['日均消息',d.daily],['月均消息',d.monthly],['活跃天数',d.active]].map(([k,v])=>`<div>${k}<b>${num(v)}</b></div>`).join('')}</div></div>
  ${c.show_types&&d.types?`<div class="types">${Object.entries(d.types).map(([k,v])=>`<div class="bar"><span>${types[k]||'类型 '+safe(k)}</span><i style="--w:${100*v/(Math.max(...Object.values(d.types))||1)}%"></i><b>${num(v)}</b></div>`).join('')}</div>`:''}</div>`
 }
+// Only accept the small raster thumbnails bundled in this section.
+function portrait(d,index,name){
+ const uri=Array.isArray(d.avatars)&&Number.isInteger(index)?d.avatars[index]:null
+ const valid=name?.trim()&&!['匿名成员','匿名','未知身份','未识别','未识别成员'].includes(name.trim())&&
+   typeof uri==='string'&&uri.length<65536&&/^data:image\/jpeg;base64,[a-zA-Z0-9+/]+=*$/.test(uri)
+ return valid?'<img alt="" src="'+uri+'">':''
+}
+async function decodePortrait(img){
+ try{await img.decode();if(!img.naturalWidth)throw Error()}
+ catch{img.remove()}
+}
 function ranking(el,d){
  if(!d.items?.length&&!d.unknown&&!d.others)return el.innerHTML=empty
- const rows=d.items.map(({name,count,share},i)=>`<div class="rank ${i<3?'leader':''} ${i===0?'first':''}"><em>${pad(i+1)}</em><b>${safe(name||'匿名成员')}</b><i style="--w:${100*count/(d.items[0].count||1)}%"></i><b>${num(count)} 条</b><span>${num(share*100)}%</span></div>`)
+ const rows=d.items.map(({name,count,share,avatar},i)=>`<div class="rank ${i<3?'leader':''} ${i===0?'first':''}"><em aria-hidden="true">${portrait(d,avatar,name)}</em><b>${safe(name||'匿名成员')}</b><i style="--w:${100*count/(d.items[0].count||1)}%"></i><b>${num(count)} 条</b><span>${num(share*100)}%</span></div>`)
  el.innerHTML=`<p>TOP ${num(d.top)} · 按消息量排序，占比以全部消息为基数</p>${rows.slice(0,5).join('')}${rows.length>5?`<details><summary>完整榜单 · ${rows.length} 人</summary>${rows.slice(5).join('')}</details>`:''}<p>其他成员${d.other_members!=null?'（'+num(d.other_members)+' 人）':''}发出 ${num(d.others)} 条　·　身份未识别 ${num(d.unknown)} 条</p>`
+ el.querySelectorAll('.rank em img').forEach(decodePortrait)
 }
 function keywords(el,d){
  if(!d.items?.length)return el.innerHTML=empty
@@ -82,13 +94,13 @@ function plot(el,d,id,start,end){
  dates.forEach((s,i)=>{const line=document.createElement('p');line.textContent=s+'　'+num(vs[i])+' 条';box.lastChild.append(line)})
  chart=echarts.init(box.firstChild,null,{renderer:'svg'})
  charts.push(chart)
- const color=css('primary'),long=vs.length>40
+ const color=css(calendar?'chart-alt':'chart-main'),long=vs.length>40
  chart.setOption({animationDuration:matchMedia("(prefers-reduced-motion: reduce)").matches?0:350,grid:{left:5,right:20,top:32,bottom:long?60:12,containLabel:true},
  tooltip:{trigger:'axis',confine:true,renderMode:'richText',triggerOn:'mousemove|click',backgroundColor:css('card'),textStyle:{color:css('ink')}},
  dataZoom:long?[{type:'slider',height:20,bottom:6,showDetail:false,borderColor:css('line'),fillerColor:css('h1')}]:[],
  xAxis:{type:'category',data:dates,axisTick:{show:false},axisLine:{show:false},axisLabel:{color:css('muted'),hideOverlap:true,formatter:v=>u==='month'?(iso(start).slice(0,4)!==iso(end).slice(0,4)?v.slice(2).replace('-','年'):v.slice(5))+'月':['day','week'].includes(u)?v.slice(5,10):v}},
  yAxis:{type:'value',minInterval:1,axisLabel:{color:css('muted')},splitLine:{lineStyle:{color:css('line'),type:'dashed'}}},
- series:[{name:'消息数',type:calendar?'bar':'line',data:vs,barMaxWidth:46,symbol:'circle',symbolSize:9,showSymbol:vs.length<=24,lineStyle:{width:3},itemStyle:{color,borderRadius:[6,6,0,0]},areaStyle:calendar?undefined:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:css('h2')},{offset:1,color:css('card')}])}}]})
+ series:[{name:'消息数',type:calendar?'bar':'line',data:vs,barMaxWidth:46,symbol:'circle',symbolSize:9,showSymbol:vs.length<=24,lineStyle:{width:3},itemStyle:{color,borderRadius:[6,6,0,0]},areaStyle:calendar?undefined:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:css('area')},{offset:1,color:css('card')}])}}]})
  }
  for(const [u,label] of Object.entries(units))if(sets[u]){
  const b=document.createElement('button');b.dataset.unit=u;b.textContent=label;b.onclick=()=>draw(u,b);el.firstChild.append(b)

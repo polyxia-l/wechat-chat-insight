@@ -1,3 +1,4 @@
+import '../widgets/dustoria.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/app_state.dart';
@@ -47,7 +48,7 @@ class DecryptProgressOverlay extends StatelessWidget {
                             child: CircularProgressIndicator(
                               value: appState.decryptProgressPercent,
                               strokeWidth: 8,
-                              backgroundColor: Colors.grey.shade200,
+                              backgroundColor: DustoriaColors.secondary,
                             ),
                           ),
                           Text(
@@ -78,7 +79,7 @@ class DecryptProgressOverlay extends StatelessWidget {
                       Text(
                         '${appState.decryptProgress} / ${appState.decryptTotal} 页',
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Colors.grey.shade600,
+                          color: DustoriaColors.muted,
                         ),
                       ),
 
@@ -88,7 +89,7 @@ class DecryptProgressOverlay extends StatelessWidget {
                     Text(
                       '首次加载可能需要几秒钟...',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Colors.grey.shade500,
+                        color: DustoriaColors.muted,
                       ),
                     ),
                   ],

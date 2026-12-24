@@ -1,3 +1,4 @@
+import 'dustoria.dart';
 import 'dart:io';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -253,7 +254,7 @@ class _EmojiMessageWidgetState extends State<EmojiMessageWidget> {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
               color: widget.isFromMe
-                  ? Theme.of(context).colorScheme.primary
+                  ? DustoriaColors.secondary
                   : Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(12),
             ),

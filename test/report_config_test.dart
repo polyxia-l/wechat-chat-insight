@@ -8,6 +8,36 @@ import 'package:echotrace/models/message.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  test(
+    'theme migration changes only the theme and leaves source untouched',
+    () {
+      final expected = ReportConfig(
+        title: '星空',
+        subtitle: '回忆',
+        cover: CoverStyle.centered,
+        modules: YearModule.values.reversed,
+        top: 17,
+        trend: Bucket.hour,
+        excluded: ['例'],
+      ).toJson();
+      for (final value in [
+        'light',
+        'dark',
+        'ocean',
+        'starry',
+        'unrecognized',
+        null,
+      ]) {
+        final preset = {...expected, 'theme': value};
+        expect(ReportConfig.fromJson(preset).toJson(), expected);
+        expect(preset['theme'], value);
+      }
+      expect(
+        () => ReportConfig.fromJson({...expected, 'theme': 42}),
+        throwsFormatException,
+      );
+    },
+  );
   test('each choice, all combinations and reversed order reach output', () {
     for (int mask = 1; mask < 32; mask++) {
       final modules = YearModule.values.reversed
@@ -40,14 +70,14 @@ void main() {
       expect(action, throwsFormatException);
     }
     final old = ReportConfig().toJson()..remove('theme');
-    expect(ReportConfig.fromJson(old).theme, ReportTheme.light);
+    expect(ReportConfig.fromJson(old).theme, ReportTheme.starry);
   });
   test('stored parameters drive actual M2 results and cover', () async {
     final config = ReportConfig(
       title: '春天',
       subtitle: '相聚',
       cover: CoverStyle.stripe,
-      theme: ReportTheme.ocean,
+      theme: ReportTheme.starry,
       modules: YearModule.values.reversed,
       top: 1,
       wordLimit: 1,
@@ -74,7 +104,7 @@ void main() {
       );
     }
     final report = c.assemble(data, '读书会', {'member1': '甲'});
-    expect(report['theme'], 'ocean');
+    expect(report['theme'], 'starry');
     expect(report['cover'], 'stripe');
     expect(report['title'], '春天');
     expect(report['subtitle'], '相聚');

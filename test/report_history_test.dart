@@ -22,7 +22,7 @@ void main() {
       modules: [YearModule.keywords, YearModule.trend],
       excluded: ['测试'],
       trend: Bucket.day,
-      theme: ReportTheme.ocean,
+      theme: ReportTheme.starry,
     );
     final data = GroupYear(
       'demo@chatroom',
