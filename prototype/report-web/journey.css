@@ -10,7 +10,13 @@ body:not([data-view=cover]) .brand{position:absolute;left:50%;transform:translat
 #cover .intro{animation:none}
 #cover .scene{animation:appear .8s both}
 #cover .intro>*{animation:rise .7s .42s backwards}
-#cover .intro :is(time,.sub,.cta){animation-delay:.76s}
+#cover .intro :is(time,.sub,.cover-entry){animation-delay:.76s}
+[data-view=cover] header,#cover{cursor:pointer}
+#cover .cover-entry svg{pointer-events:none;transition:transform .15s ease-out}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ #cover:hover .cover-entry svg,[data-view=cover] header:hover:not(:has(#options:hover)) + main .cover-entry svg{transform:translateX(3px)}
+}
+#cover:active .cover-entry,[data-view=cover] header:active + main .cover-entry{opacity:.7}
 #cover .fly{transform-origin:center;transform-box:fill-box;animation:appear .7s .2s backwards,soar 6s infinite ease-in-out}
 @keyframes soar{50%{translate:6px -12px;rotate:2deg}}
 .scene use[href="#cloud"]{animation:drift 18s infinite ease-in-out alternate}

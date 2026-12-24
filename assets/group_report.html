@@ -52,10 +52,10 @@ time{display:block;color:var(--muted);letter-spacing:.08em;font-size:14px;margin
 [data-cover=centered] .scene{height:59%;top:auto}
 [data-cover=centered] .stamp{font-family:Georgia,serif;font-weight:400;letter-spacing:.02em}
 [data-cover=centered] .intro time:before{display:none}
-[data-cover=centered] .cta{margin-top:18px}
+[data-cover=centered] #cover .cover-entry{margin-top:2svh}
 [data-cover=stripe] .intro{background:var(--primary);color:var(--bg);margin-left:0;padding:4vw 4vw 4vw 9vw;width:54%;border-radius:0 180px 180px 0;border-right:12px solid var(--lime)}
 [data-cover=stripe] .intro *{color:inherit}
-[data-cover=stripe] .cta{color:var(--primary);background:var(--bg)}
+[data-cover=stripe] #cover .intro .cover-entry{color:inherit}
 [data-cover=stripe] .stamp{font-size:5vw}
 [data-cover=stripe] h1{font-size:4.2vw}
 .intro .range{font-size:3vw;letter-spacing:0}
@@ -167,6 +167,75 @@ em{width:30px;font-size:14px;padding:0}
 @media(min-width:781px){
 [data-cover=centered] .scene use[x="670"],[data-cover=centered] .scene use[transform^="translate(715"]{display:none}
 }
+
+/* Cover only. Keep the illustration anchored independently of long copy. */
+[data-view=cover] .brand{font-size:clamp(21px,1.7vw,30px)}
+[data-view=cover] .brand svg{width:1.56em;height:1.56em}
+#cover{grid-template-columns:minmax(0,1fr);min-height:100dvh}
+#cover .scene{top:auto;height:min(100%,100svh,58vw)}
+#cover .scene circle[fill="url(#sun)"],#cover .scene .fly{transform-box:fill-box;transform-origin:center;scale:var(--shape-x,1) 1}
+#cover .scene .fly{transform-origin:42% 100%}
+#cover .intro{line-height:1.45}
+#cover .annual-heading span{display:inline-block;max-width:100%}
+#cover .group{gap:.54em;font-size:clamp(18px,1.45vw,26px)}
+#cover .group svg{flex:none;width:1.2em;height:1.15em}
+#cover .group span{min-width:0}
+#cover time{font-size:clamp(15px,1.16vw,20px);letter-spacing:.05em}
+#cover time span{white-space:nowrap}
+#cover time:before{width:3em;margin:0 .9em .3em 0}
+#cover .cover-entry{display:inline-flex;align-items:center;gap:.42em;white-space:nowrap;font-size:clamp(20px,1.66vw,32px);font-weight:700;color:#07558b;margin-top:clamp(20px,4svh,44px)}
+#cover .cover-entry svg{width:.98em;height:auto}
+#cover .cover-entry:focus-visible{outline:2px solid currentColor;outline-offset:5px}
+[data-theme=ocean] #cover .cover-entry{color:var(--primary)}
+[data-theme=dark] #cover .cover-entry{color:#a5deff}
+[data-cover=stripe] #cover time:before{background:currentColor}
+@media(min-width:781px) and (min-aspect-ratio:6/5){
+ [data-cover=classic] #cover .intro{margin-block:clamp(92px,11svh,130px) max(17svh,88px)}
+ [data-cover=classic] #cover .normal{font-size:min(8vw,15svh,150px);margin:3.5svh 0 1svh}
+ [data-cover=classic] #cover h1{font-size:min(4.75vw,9svh,98px);margin-bottom:3svh;text-wrap:balance}
+ [data-cover=classic] #cover .annual-heading{font-size:min(4.28vw,8.5svh,98px);text-wrap:wrap}
+ [data-cover=classic] #cover time{margin-top:2.6svh}
+ [data-cover=centered] #cover .scene{height:min(68%,68svh)}
+ [data-cover=centered] #cover h1{font-size:min(4.75vw,8svh,98px)}
+ [data-cover=stripe] #cover .intro{padding-block:4svh;margin-block:92px 8svh}
+ [data-cover=stripe] #cover h1{font-size:min(4.2vw,8svh)}
+}
+@media(max-width:780px),(aspect-ratio < 6/5){
+ [data-view=cover] header{padding:calc(14px + env(safe-area-inset-top)) 4% 12px}
+ [data-view=cover] .brand{font-size:clamp(17px,5vw,21px);gap:6px}
+ #cover{align-items:center;--art-width:min(155vw,90svh)}
+ #cover .scene{width:var(--art-width);height:calc(var(--art-width) / 1.8);left:auto}
+ #cover .intro{width:86%;margin:calc(76px + env(safe-area-inset-top)) auto calc(var(--art-width) * .47)}
+ #cover .normal{font-size:clamp(46px,min(15vw,8svh),88px);margin:1.6svh 0 6px}
+ #cover .intro .range{font-size:6vw}
+ #cover h1{font-size:min(9.6vw,5svh);margin-bottom:1.6svh;text-wrap:balance}
+ #cover .annual-heading{font-size:min(9.3vw,5svh);text-wrap:wrap}
+ #cover .group,#cover .sub{font-size:clamp(16px,4.2vw,21px)}
+ #cover time{font-size:clamp(13px,3.6vw,17px);margin-top:1.5svh}
+ #cover time:before{width:2em}
+ #cover .cover-entry{font-size:clamp(18px,5vw,24px);margin-top:2.8svh}
+ [data-cover=stripe] #cover .intro{width:97%;padding:2svh 7%;margin-left:0;border-radius:0 70px 70px 0}
+}
+@media(orientation:landscape) and (max-height:540px){
+ [data-view=cover] header{padding:8px 4%;padding-left:max(4%,env(safe-area-inset-left))}
+ [data-view=cover] .brand{font-size:17px}
+ [data-view=cover] #options{padding:4px 9px;font-size:12px}
+ #cover .scene{width:100%;height:100svh}
+ [data-cover=classic] #cover .intro,#cover .intro{margin:54px 0 6svh max(6%,env(safe-area-inset-left));width:46%}
+ [data-cover=classic] #cover .normal,#cover .intro .normal{font-size:min(7vw,13svh);margin:1svh 0}
+ #cover .intro .range{font-size:3.4vw}
+ [data-cover=classic] #cover .intro h1,#cover .intro h1{font-size:min(4.1vw,8svh);margin-bottom:1.6svh}
+ #cover .group,#cover .sub{font-size:14px}
+ [data-cover=classic] #cover time,#cover time{font-size:12px;margin-top:1svh}
+ #cover time:before{width:2em}
+ #cover .cover-entry{font-size:17px;margin-top:3svh}
+ [data-cover=stripe] #cover .intro{width:54%;padding:3svh 5%;margin:52px 0 4svh;border-radius:0 56px 56px 0}
+ [data-cover=centered] #cover .intro{width:85%;margin:49px auto 31svh}
+ [data-cover=centered] #cover .scene{height:65svh}
+ [data-cover=centered] #cover .scene :is(g[transform],path[stroke-dasharray]){display:none}
+}
+@media(max-width:340px){#cover time:before{display:none}#cover .intro{margin-top:calc(70px + env(safe-area-inset-top))}}
+@media print{#cover .cover-entry{display:none}}
 /* One active scene */
 main{outline:none;transition:opacity .22s}
 .away{opacity:0;pointer-events:none}
@@ -179,7 +248,13 @@ body:not([data-view=cover]) .brand{position:absolute;left:50%;transform:translat
 #cover .intro{animation:none}
 #cover .scene{animation:appear .8s both}
 #cover .intro>*{animation:rise .7s .42s backwards}
-#cover .intro :is(time,.sub,.cta){animation-delay:.76s}
+#cover .intro :is(time,.sub,.cover-entry){animation-delay:.76s}
+[data-view=cover] header,#cover{cursor:pointer}
+#cover .cover-entry svg{pointer-events:none;transition:transform .15s ease-out}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ #cover:hover .cover-entry svg,[data-view=cover] header:hover:not(:has(#options:hover)) + main .cover-entry svg{transform:translateX(3px)}
+}
+#cover:active .cover-entry,[data-view=cover] header:active + main .cover-entry{opacity:.7}
 #cover .fly{transform-origin:center;transform-box:fill-box;animation:appear .7s .2s backwards,soar 6s infinite ease-in-out}
 @keyframes soar{50%{translate:6px -12px;rotate:2deg}}
 .scene use[href="#cloud"]{animation:drift 18s infinite ease-in-out alternate}
@@ -543,13 +618,22 @@ window.addEventListener('resize',()=>{
  calendar:'一个格子，一天的热闹。选中日期，看看那天聊了多少。',
  keywords:'那些反复提起的词，串起了我们聊过的话题。'
  }
+ let artSize
  function cover(){
+ const heading=safe(r.title)
+ const isDefault=r.title===String(r.group).trim()+' '+r.year+' 年度群聊报告'
  $('main').innerHTML=`<section id="cover">${$('#art').innerHTML}<div class="intro">
- <div class="group"><svg width="24" height="22" viewBox="0 0 24 22" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="7" r="4"/><path d="M2 20a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 7M17 14q5 1 5 6"/></svg>${safe(r.group)}</div>
- <div class="stamp ${r.range?'range':'normal'}">${safe(stamp)}</div><h1>${safe(r.title)}</h1>
- <div class="sub">${safe(r.subtitle)}</div><time>${period}</time>
- <a class="cta" href="#contents">开始探索　→</a></div></section>
+ <div class="group"><svg width="24" height="22" viewBox="0 0 24 22" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="7" r="4"/><path d="M2 20a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 7M17 14q5 1 5 6"/></svg><span>${safe(r.group)}</span></div>
+ <div class="stamp ${r.range?'range':'normal'}">${safe(stamp)}</div><h1${isDefault?' class="annual-heading"':''}>${isDefault?heading.replace(/年度群聊报告$/,'<span>$&</span>'):heading}</h1>
+ <div class="sub">${safe(r.subtitle)}</div><time>${period.split(" — ").map(d=>`<span>${d}</span>`).join(" — ")}</time>
+ <a class="cover-entry" href="#contents">进入时光回廊<svg viewBox="0 0 26 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10H23M16 3L23 10L16 17"/></svg></a></div></section>
 `
+ // Correct the foreground aspect ratio without stretching the shared landscape.
+ const scene=$('#cover .scene')
+ artSize=new ResizeObserver(([{contentRect:{width,height}}])=>{
+   if(width)scene.style.setProperty('--shape-x',Math.min(1.04,1.8*height/width))
+ })
+ artSize.observe(scene)
  }
  const main=$('main'), sections=r.sections, opened=new Set()
  const title=id=>id==='ranking'?'消息数量排行榜':(r.range?'':'年度')+names[id]
@@ -628,9 +712,20 @@ window.addEventListener('resize',()=>{
    </section>`
    $('#again').onclick=()=>{last=null;directoryY=0;navigate('contents')}
  }
+ // Only the cover handoff needs to shield the incoming bubbles.
+ const header=$('header'),brand=$('.brand')
+ let handoff=null, gesture
+ function releaseCover(){
+   if(!handoff)return
+   clearTimeout(handoff.timer)
+   header.inert=main.inert=false
+   handoff=null
+ }
  function mount(id){
    charts.splice(0).forEach(c=>c.dispose())
+   artSize?.disconnect()
    current=id
+   brand.hash=id==='cover'?'contents':'cover'
    const reading=opened.has(id)
    document.body.dataset.view=reading?'story':id
    $('#progress').innerHTML=reading||id==='end'?'<a href="#contents">←　返回探索</a>':id==='contents'?'<a href="#cover">←　报告首页</a>':''
@@ -640,17 +735,34 @@ window.addEventListener('resize',()=>{
    else story(id)
    scrollTo({top:id==='contents'?directoryY:0,behavior:'instant'})
    const focus=id==='contents'&&last?main.querySelector('[data-story="'+last+'"]'):null
-   ;(focus||main).focus({preventScroll:true})
+   const restoreFocus=()=>(focus||main).focus({preventScroll:true})
+   if(!handoff)restoreFocus()
    main.classList.remove('away')
    main.firstElementChild.classList.add('enter')
    document.title=(reading?title(id):id==='end'?'写给我们的信':id==='contents'?'气泡探索':r.title)+' · EchoTrace'
-   busy=false
+   if(!handoff){busy=false;return}
+   const active=handoff
+   const finish=()=>{
+     if(active!==handoff)return
+     releaseCover()
+     busy=false
+     restoreFocus()
+   }
+   const entry=main.firstElementChild.getAnimations().find(a=>a.animationName==='appear')
+   if(!entry)return finish()
+   active.timer=setTimeout(finish,reduced()?190:440)
+   entry.finished.then(finish,finish)
  }
  function route(id){
+   releaseCover()
    clearTimeout(pending)
    if(!['cover','contents'].includes(id)&&!opened.has(id)&&!(id==='end'&&complete())){
      id='contents'
      history.replaceState(null,'','#contents')
+   }
+   if(current==='cover'&&id==='contents'){
+     handoff={}
+     header.inert=main.inert=true
    }
    busy=true
    main.classList.add('away')
@@ -665,14 +777,43 @@ window.addEventListener('resize',()=>{
    history.pushState({from:current},'','#'+id)
    route(id)
  }
+ // Pointer events classify gestures only. Native click remains the sole entry.
+ const listeners=new AbortController()
+ const watch=(type,fn)=>document.addEventListener(type,fn,{signal:listeners.signal,passive:true})
+ watch('pointerdown',e=>{
+   if(current!=='cover')return
+   if(!e.isPrimary){if(gesture)gesture.skip=true;return}
+   gesture={x:e.clientX,y:e.clientY,id:e.pointerId,time:e.timeStamp,touch:e.pointerType==='touch'}
+ })
+ watch('pointermove',e=>{
+   if(gesture?.id===e.pointerId&&e.buttons&&Math.hypot(gesture.x-e.clientX,gesture.y-e.clientY)>8)gesture.skip=true
+ })
+ watch('pointercancel',()=>{if(gesture)gesture.skip=true})
  document.onclick=e=>{
+   if(handoff){e.preventDefault();return}
+   if(current==='cover'){
+     const target=e.target
+     if(e.defaultPrevented||!target.closest('#cover,header')||$('dialog[open]')||
+        target.closest('button,input,select,textarea,dialog,[contenteditable],a:not(.brand,.cover-entry)'))return
+     if(e.button!==0||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return
+     e.preventDefault()
+     if(e.detail&&(gesture?.skip||(gesture?.touch&&e.timeStamp-gesture.time>550)||window.getSelection()?.isCollapsed===false))return
+     navigate('contents')
+     return
+   }
    const a=e.target.closest('a[href^="#"]')
    if(a){e.preventDefault();navigate(a.hash.slice(1))}
  }
  window.onpopstate=()=>route(location.hash.slice(1))
  history.scrollRestoration='manual'
  history.replaceState(null,'','#cover')
- render.cancel=()=>clearTimeout(pending)
+ render.cancel=()=>{
+   clearTimeout(pending)
+   releaseCover()
+   artSize?.disconnect()
+   listeners.abort()
+   brand.hash='cover'
+ }
  mount('cover')
 }
 render(sample)
